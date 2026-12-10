@@ -1,0 +1,36 @@
+name: ${COMPOSE_PROJECT_NAME:?Set a unique instance name in .env}
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/mengdebiao/infra-expiry:0.1.0}
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8081}:8081"
+    environment:
+      ADDRESS: ":8081"
+      DATA_DIR: /data
+      OPERATOR_USERNAME: ${OPERATOR_USERNAME:-admin}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?Set a random initial password in .env}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8081}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-Asia/Shanghai}
+      JOBS_WORKERS: ${JOBS_WORKERS:-2}
+      JOBS_MAX_PENDING: ${JOBS_MAX_PENDING:-100}
+      ALLOW_PRIVATE_NETWORKS: ${ALLOW_PRIVATE_NETWORKS:-false}
+      DNS_PROXY_URL: ${DNS_PROXY_URL:-}
+      GOMEMLIMIT: ${GOMEMLIMIT:-96MiB}
+    volumes:
+      - data:/data
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    stop_grace_period: 50s
+    healthcheck:
+      test: ["CMD", "/server", "health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+volumes:
+  data:

@@ -1,0 +1,30 @@
+{
+  "name": "infra-expiry-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "26.14.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test test/*.test.ts scripts/*.test.mjs",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "vite build && node scripts/precompress.mjs dist",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "element-plus": "2.14.9",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.0.0",
+    "@vitejs/plugin-vue": "6.0.4",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vue-tsc": "3.3.13"
+  }
+}

@@ -1,0 +1,26 @@
+name: 功能建议
+description: 说明实际需求与预期收益
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 实际使用问题
+      description: 说明现有流程哪里不能完成任务，避免包含真实资产信息。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 期望的行为
+      description: 描述具体输入、操作与结果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 当前替代方法
+  - type: textarea
+    id: validation
+    attributes:
+      label: 如何验证改进有效

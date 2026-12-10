@@ -1,0 +1,38 @@
+# 1Panel：容器 → 编排 → 创建，填写独立编排名称后粘贴本文件。
+# 按 README 准备宿主机数据目录，填写初始密码和实际访问地址，再启动。
+# 升级时保留数据目录与挂载，只修改镜像版本。
+services:
+  infra-expiry:
+    image: ghcr.io/mengdebiao/infra-expiry:0.1.0
+    ports:
+      - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
+    environment:
+      ADDRESS: ':8081'
+      DATA_DIR: /data
+      OPERATOR_USERNAME: 'admin'
+      OPERATOR_PASSWORD: '' # 必填：12～128 字节随机密码；$ 写成 $$，单引号写成两个单引号
+      PUBLIC_ORIGIN: 'https://expiry.example.com' # 改为浏览器实际访问地址，不带路径
+      TRUSTED_PROXIES: '' # 可选：实际代理 IP 或 CIDR，多个用逗号分隔
+      BUSINESS_TIMEZONE: 'Asia/Shanghai'
+      GOMEMLIMIT: '96MiB' # Go 运行时内存软目标，实际占用可超出，通常保持默认
+    volumes:
+      - '/opt/projects/infra-expiry/data:/data' # 宿主机目录:容器目录；先准备目录及65532写入权限
+    networks:
+      - 1panel-network
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    stop_grace_period: 50s
+    healthcheck:
+      test: ['CMD', '/server', 'health']
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+networks:
+  # 1Panel 默认会创建此网络。若你的服务器网络名不同，在 1Panel -> 容器 -> 网络中查看后修改。
+  1panel-network:
+    external: true

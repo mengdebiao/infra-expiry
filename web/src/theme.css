@@ -1,0 +1,279 @@
+:root {
+  color-scheme: light;
+  --page-background: #f4f6fa;
+  --surface: #fff;
+  --on-primary: #fff;
+  --surface-subtle: #f7f9fc;
+  --surface-hover: #f3f6fc;
+  --surface-inset: #edf2fa;
+  --text-primary: #20324a;
+  --text-strong: #405a7e;
+  --text-regular: #536782;
+  --text-muted: #66778f;
+  --text-faint: #68778e;
+  --input-placeholder: #929eb0;
+  --border: #e2e8f0;
+  --border-soft: #edf1f6;
+  --accent: #3c65d8;
+  --accent-soft: #eef2fd;
+  --accent-border: #9db3eb;
+  --action-primary: #3c65d8;
+  --focus-ring: #a4bbfa;
+  --danger: #b54745;
+  --danger-soft: #fcf0ef;
+  --danger-border: #f0dcd9;
+  --warning: #8a6b2b;
+  --warning-soft: #faf5e8;
+  --warning-border: #eee3cb;
+  --today: #a55e2c;
+  --today-soft: #fff1e9;
+  --success: #28755d;
+  --success-soft: #edf7f2;
+  --success-border: #dcebe4;
+  --metric-danger: #fff9f8;
+  --metric-warning: #fffcf7;
+  --metric-success: #f6fbfa;
+  --sidebar-background: #17243a;
+  --sidebar-hover: #22324b;
+  --sidebar-border: #2a3951;
+  --panel-shadow: 0 3px 12px #22335303;
+  --card-hover-shadow: 0 8px 24px #2034510a;
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: #6a88e1;
+  --el-color-primary-light-5: #9ab1ed;
+  --el-color-primary-light-7: #c2d0f5;
+  --el-color-primary-light-8: #dae3fa;
+  --el-color-primary-light-9: var(--accent-soft);
+  --el-color-primary-dark-2: #2f50ae;
+  --el-color-danger: #ce4e4e;
+  --el-bg-color-page: var(--page-background);
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--surface-subtle);
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-regular);
+  --el-text-color-secondary: var(--text-muted);
+  --el-text-color-placeholder: var(--input-placeholder);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border-soft);
+}
+
+html.dark {
+  color-scheme: dark;
+  --page-background: #101827;
+  --surface: #1a2536;
+  --surface-subtle: #202d40;
+  --surface-hover: #263650;
+  --surface-inset: #243248;
+  --text-primary: #e6edf7;
+  --text-strong: #c5d7f0;
+  --text-regular: #bfcee2;
+  --text-muted: #a2b3cc;
+  --text-faint: #97a9c2;
+  --input-placeholder: #7e8ea8;
+  --border: #35445b;
+  --border-soft: #2b3a50;
+  --accent: #9ab4ff;
+  --accent-soft: #283858;
+  --accent-border: #5c7dd1;
+  --action-primary: #526ddd;
+  --focus-ring: #9ab4ff;
+  --danger: #f2a19e;
+  --danger-soft: #412c35;
+  --danger-border: #583744;
+  --warning: #e6c37c;
+  --warning-soft: #3b3324;
+  --warning-border: #51452e;
+  --today: #f0bb93;
+  --today-soft: #433127;
+  --success: #8fd2b4;
+  --success-soft: #213b34;
+  --success-border: #2c4d41;
+  --metric-danger: #2e2632;
+  --metric-warning: #302e2b;
+  --metric-success: #1d3033;
+  --sidebar-background: #0d1523;
+  --sidebar-hover: #1d2b42;
+  --sidebar-border: #29364c;
+  --panel-shadow: 0 3px 12px #00000012;
+  --card-hover-shadow: 0 8px 24px #00000030;
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: #6f8bc5;
+  --el-color-primary-light-5: #506b9c;
+  --el-color-primary-light-7: #394f76;
+  --el-color-primary-light-8: #304365;
+  --el-color-primary-light-9: var(--accent-soft);
+  --el-color-primary-dark-2: #b6c9ff;
+  --el-bg-color-page: var(--page-background);
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: #202d40;
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color: #2b3a50;
+  --el-fill-color-light: var(--surface-subtle);
+  --el-fill-color-lighter: #1f2b3e;
+  --el-fill-color-extra-light: #1c283a;
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-regular);
+  --el-text-color-secondary: var(--text-muted);
+  --el-text-color-placeholder: var(--input-placeholder);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border-soft);
+  --el-border-color-extra-light: #28364b;
+}
+
+/* Keep white button labels readable while links use the brighter dark accent. */
+html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
+  --el-button-bg-color: var(--action-primary);
+  --el-button-border-color: var(--action-primary);
+  --el-button-text-color: #fff;
+  --el-button-hover-bg-color: #617ce7;
+  --el-button-hover-border-color: #617ce7;
+  --el-button-hover-text-color: #fff;
+  --el-button-active-bg-color: #4962c8;
+  --el-button-active-border-color: #4962c8;
+  --el-button-disabled-bg-color: #35436d;
+  --el-button-disabled-border-color: #35436d;
+  --el-button-disabled-text-color: #b4c0da;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.theme-select,
+.account-menu {
+  flex: 0 0 auto;
+}
+.theme-select .theme-toggle,
+.account-menu .account-toggle {
+  height: 40px;
+}
+.theme-select .theme-toggle {
+  width: 40px;
+  color: var(--text-muted);
+}
+.theme-select .theme-toggle:hover,
+.theme-select .theme-toggle[aria-expanded="true"],
+.account-menu .account-toggle:hover,
+.account-menu .account-toggle[aria-expanded="true"] {
+  background: var(--surface-hover);
+}
+.theme-select .theme-toggle:hover,
+.theme-select .theme-toggle[aria-expanded="true"] {
+  color: var(--accent);
+}
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 120px;
+}
+.theme-check {
+  margin-left: auto;
+}
+.theme-selected {
+  color: var(--accent);
+}
+.account-menu .account-toggle {
+  gap: 8px;
+  padding: 4px 6px;
+  color: var(--text-regular);
+}
+.account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  flex: 0 0 32px;
+}
+.account-username {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.account-caret {
+  color: var(--text-muted);
+  transform: rotate(90deg);
+}
+.account-identity {
+  min-width: 190px;
+  max-width: 260px;
+  margin-bottom: 5px;
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.account-identity span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+.account-identity strong {
+  display: block;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.account-options .el-dropdown-menu__item {
+  gap: 9px;
+}
+.account-options .el-dropdown-menu__item.account-signout {
+  color: var(--danger);
+}
+.account-settings {
+  scroll-margin-top: 90px;
+}
+.account-settings:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .topbar-actions .topbar-date {
+    display: none;
+  }
+}
+.login-form-wrap {
+  position: relative;
+}
+.login-appearance {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+}
+@media (max-width: 760px) {
+  .topbar-actions {
+    gap: 6px;
+  }
+  .theme-select .theme-toggle,
+  .account-menu .account-toggle {
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+  }
+  .account-username,
+  .account-caret {
+    display: none;
+  }
+  .login-appearance {
+    position: static;
+    align-self: flex-end;
+    margin-bottom: 24px;
+  }
+  .login-form-wrap {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,45 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/package.json
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@12.26.0
+      - name: Frontend checks and build
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm typecheck
+          pnpm build
+      - name: Embed frontend and verify backend
+        run: |
+          cp -R web/dist/. internal/webui/dist/
+          go test -race ./...
+          go vet ./...
+      - name: Installer, backup, artifact and public-history checks
+        run: |
+          python3 -m unittest discover -s scripts/tests
+          python3 scripts/check-public.py --ref HEAD
+          python3 scripts/package-release.py

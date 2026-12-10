@@ -1,0 +1,16 @@
+# Only use with `docker compose run --rm --no-deps app <maintenance command>`.
+# Keep the production named volume, add an external backup directory, and
+# prevent restored queued jobs or maintenance code from reaching the network.
+services:
+  app:
+    network_mode: none
+    environment:
+      TMPDIR: /backup
+    volumes:
+      - type: bind
+        source: ${BACKUP_DIR:?Set BACKUP_DIR to a private host backup directory}
+        target: /backup
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=0700,uid=65532,gid=65532,size=256m

@@ -1,0 +1,1038 @@
+{
+  "scope": "Go server dependencies and installed frontend production dependency tree; conservative superset of bundled code",
+  "components": [
+    {
+      "ecosystem": "go",
+      "name": "Go standard library",
+      "version": "go1.27.4",
+      "declared_license": "BSD-3-Clause",
+      "files": [
+        "third_party/go/Go_standard_library/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/danielgtaylor/huma/v2",
+      "version": "v2.41.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_danielgtaylor_huma_v2/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/dustin/go-humanize",
+      "version": "v1.1.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_dustin_go-humanize/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/go-chi/chi/v5",
+      "version": "v5.5.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_go-chi_chi_v5/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_google_uuid/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/mattn/go-isatty",
+      "version": "v0.0.24",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_mattn_go-isatty/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/mfridman/interpolate",
+      "version": "v0.2.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_mfridman_interpolate/LICENSE.txt"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/ncruces/go-strftime",
+      "version": "v1.1.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_ncruces_go-strftime/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/pressly/goose/v3",
+      "version": "v3.30.2",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_pressly_goose_v3/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "github.com/remyoudompheng/bigfft",
+      "version": "v0.0.0-20230129092748-24d4a6f8daec",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/github.com_remyoudompheng_bigfft/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "go.uber.org/multierr",
+      "version": "v1.11.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/go.uber.org_multierr/LICENSE.txt"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/crypto",
+      "version": "v0.60.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/golang.org_x_crypto/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/net",
+      "version": "v0.63.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/golang.org_x_net/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/golang.org_x_sync/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/sys",
+      "version": "v0.50.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/golang.org_x_sys/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "golang.org/x/text",
+      "version": "v0.44.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/golang.org_x_text/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/libc",
+      "version": "v1.80.2",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/modernc.org_libc/LICENSE",
+        "third_party/go/modernc.org_libc/LICENSE-3RD-PARTY.md"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/mathutil",
+      "version": "v1.7.1",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/modernc.org_mathutil/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/memory",
+      "version": "v1.12.1",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/modernc.org_memory/LICENSE",
+        "third_party/go/modernc.org_memory/LICENSE-GO",
+        "third_party/go/modernc.org_memory/LICENSE-LOGO",
+        "third_party/go/modernc.org_memory/LICENSE-MMAP-GO"
+      ]
+    },
+    {
+      "ecosystem": "go",
+      "name": "modernc.org/sqlite",
+      "version": "v1.64.0",
+      "declared_license": "see license text",
+      "files": [
+        "third_party/go/modernc.org_sqlite/LICENSE",
+        "third_party/go/modernc.org_sqlite/LICENSE-3RD-PARTY.md",
+        "third_party/go/modernc.org_sqlite/LICENSE-SQLITE",
+        "third_party/go/modernc.org_sqlite/LICENSE-SQLITE_VEC"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/helper-string-parser",
+      "version": "7.29.17",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_helper-string-parser/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/helper-string-parser",
+      "version": "8.1.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_helper-string-parser/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/helper-validator-identifier",
+      "version": "7.29.17",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_helper-validator-identifier/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/helper-validator-identifier",
+      "version": "8.1.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_helper-validator-identifier/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/parser",
+      "version": "7.29.17",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_parser/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/parser",
+      "version": "8.1.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_parser/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/types",
+      "version": "7.29.17",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_types/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@babel/types",
+      "version": "8.1.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_babel_types/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@ctrl/tinycolor",
+      "version": "4.3.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_ctrl_tinycolor/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@element-plus/icons-vue",
+      "version": "2.3.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_element-plus_icons-vue/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@floating-ui/core",
+      "version": "1.8.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_floating-ui_core/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@floating-ui/dom",
+      "version": "1.8.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_floating-ui_dom/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@floating-ui/utils",
+      "version": "0.2.12",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_floating-ui_utils/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@jridgewell/gen-mapping",
+      "version": "0.3.13",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_jridgewell_gen-mapping/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@jridgewell/remapping",
+      "version": "2.3.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_jridgewell_remapping/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@jridgewell/resolve-uri",
+      "version": "3.1.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_jridgewell_resolve-uri/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@jridgewell/sourcemap-codec",
+      "version": "1.6.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_jridgewell_sourcemap-codec/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@jridgewell/trace-mapping",
+      "version": "0.3.31",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_jridgewell_trace-mapping/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@oxc-project/types",
+      "version": "0.160.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_oxc-project_types/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@popperjs/core",
+      "version": "2.11.8",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_popperjs_core/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@rolldown/pluginutils",
+      "version": "1.1.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_rolldown_pluginutils/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@types/estree",
+      "version": "1.0.11",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_types_estree/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@types/lodash",
+      "version": "4.17.28",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_types_lodash/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@types/lodash-es",
+      "version": "4.17.12",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_types_lodash-es/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@types/web-bluetooth",
+      "version": "0.0.21",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_types_web-bluetooth/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue-macros/common",
+      "version": "3.1.4",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue-macros_common/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/compiler-core",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_compiler-core/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/compiler-dom",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_compiler-dom/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/compiler-sfc",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_compiler-sfc/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/compiler-ssr",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_compiler-ssr/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/devtools-api",
+      "version": "8.2.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_devtools-api/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/devtools-kit",
+      "version": "8.2.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_devtools-kit/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/devtools-shared",
+      "version": "8.2.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_devtools-shared/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/reactivity",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_reactivity/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/runtime-core",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_runtime-core/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/runtime-dom",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_runtime-dom/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/server-renderer",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_server-renderer/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vue/shared",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vue_shared/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vueuse/core",
+      "version": "15.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vueuse_core/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vueuse/metadata",
+      "version": "15.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vueuse_metadata/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "@vueuse/shared",
+      "version": "15.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/_vueuse_shared/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "acorn",
+      "version": "8.19.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/acorn/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ast-kit",
+      "version": "2.2.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/ast-kit/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ast-kit",
+      "version": "3.0.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/ast-kit/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ast-walker-scope",
+      "version": "0.10.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/ast-walker-scope/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "async-validator",
+      "version": "4.2.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/async-validator/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "birpc",
+      "version": "2.9.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/birpc/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "chokidar",
+      "version": "6.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/chokidar/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "confbox",
+      "version": "0.1.8",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/confbox/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "confbox",
+      "version": "0.3.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/confbox/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "csstype",
+      "version": "3.2.4",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/csstype/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "dayjs",
+      "version": "1.11.23",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/dayjs/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "element-plus",
+      "version": "2.14.9",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/element-plus/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "entities",
+      "version": "7.0.1",
+      "declared_license": "BSD-2-Clause",
+      "files": [
+        "third_party/npm/entities/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "estree-walker",
+      "version": "2.0.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/estree-walker/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "estree-walker",
+      "version": "3.0.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/estree-walker/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "exsolve",
+      "version": "1.2.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/exsolve/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "fdir",
+      "version": "6.5.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/fdir/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "hookable",
+      "version": "5.5.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/hookable/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "local-pkg",
+      "version": "1.2.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/local-pkg/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "local-pkg",
+      "version": "2.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/local-pkg/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.18.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/lodash/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-es",
+      "version": "4.18.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/lodash-es/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "lodash-unified",
+      "version": "1.0.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/lodash-unified/package.json"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "magic-string",
+      "version": "0.30.21",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/magic-string/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "magic-string",
+      "version": "1.4.5",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/magic-string/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "magic-string-ast",
+      "version": "1.0.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/magic-string-ast/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "memoize-one",
+      "version": "6.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/memoize-one/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "mlly",
+      "version": "1.8.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/mlly/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "muggle-string",
+      "version": "1.0.6",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/muggle-string/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "nanoid",
+      "version": "3.3.20",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/nanoid/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "normalize-wheel-es",
+      "version": "1.2.0",
+      "declared_license": "BSD-3-Clause",
+      "files": [
+        "third_party/npm/normalize-wheel-es/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "nostics",
+      "version": "1.4.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/nostics/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "pathe",
+      "version": "2.0.3",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/pathe/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "perfect-debounce",
+      "version": "2.1.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/perfect-debounce/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "picocolors",
+      "version": "1.1.1",
+      "declared_license": "ISC",
+      "files": [
+        "third_party/npm/picocolors/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "picomatch",
+      "version": "4.0.7",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/picomatch/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "pkg-types",
+      "version": "1.3.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/pkg-types/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "pkg-types",
+      "version": "2.4.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/pkg-types/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "postcss",
+      "version": "8.5.34",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/postcss/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "quansync",
+      "version": "0.2.11",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/quansync/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "quansync",
+      "version": "1.0.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/quansync/LICENSE.md"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "readdirp",
+      "version": "5.1.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/readdirp/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "rolldown",
+      "version": "1.3.4",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/rolldown/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "scule",
+      "version": "1.3.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/scule/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "source-map-js",
+      "version": "1.3.0",
+      "declared_license": "BSD-3-Clause",
+      "files": [
+        "third_party/npm/source-map-js/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "tinyglobby",
+      "version": "0.2.17",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/tinyglobby/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "ufo",
+      "version": "1.6.4",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/ufo/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "unplugin",
+      "version": "3.7.0",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/unplugin/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "unplugin-utils",
+      "version": "0.3.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/unplugin-utils/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "vue",
+      "version": "3.5.47",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/vue/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "vue-component-type-helpers",
+      "version": "3.4.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/vue-component-type-helpers/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "vue-router",
+      "version": "5.6.1",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/vue-router/LICENSE"
+      ]
+    },
+    {
+      "ecosystem": "npm",
+      "name": "webpack-virtual-modules",
+      "version": "0.6.2",
+      "declared_license": "MIT",
+      "files": [
+        "third_party/npm/webpack-virtual-modules/LICENSE"
+      ]
+    }
+  ]
+}
