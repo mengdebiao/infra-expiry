@@ -61,6 +61,69 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(output, '')
 
+    def publication(self, failure):
+        workflow = (ROOT/'.github/workflows/release.yml').read_text()
+        step = workflow.split('      - name: Package and publish release assets\n', 1)[1]
+        run = step.split('        run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in run.splitlines() if line.startswith('          '))
+        # The fixture repository is already lowercase; macOS ships Bash 3.
+        script = script.replace('${GITHUB_REPOSITORY,,}', '${GITHUB_REPOSITORY}')
+        calls = self.repo/'calls'
+        calls.write_text('')
+        for command in ['python3', 'gh']:
+            executable = self.repo/command
+            executable.write_text('#!/bin/sh\necho "$*" >> "$CALLS"\n'
+                                  'case "$*" in *verify-release.py*) exit "$VERIFY_FAILURE";; esac\n')
+            executable.chmod(0o700)
+        env = dict(os.environ, PATH=str(self.repo)+':'+os.environ['PATH'], CALLS=str(calls),
+                   VERIFY_FAILURE=str(failure), RELEASE_VERSION='0.9.8', RELEASE_TAG='v0.9.8',
+                   RELEASE_IMAGE='ghcr.io/example/infra-expiry:0.9.8', RELEASE_COMMIT=self.commit,
+                   RUNNER_TEMP=str(self.repo), GITHUB_REPOSITORY='example/infra-expiry')
+        result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=self.repo,
+                                env=env, capture_output=True, text=True)
+        return result, calls.read_text().splitlines()
+
+    def test_failed_image_verification_prevents_release_creation(self):
+        result, calls = self.publication(7)
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(len(calls), 1)
+        self.assertIn('verify-release.py', calls[0])
+
+    def test_both_architectures_pass_before_packaging_and_publishing(self):
+        result, calls = self.publication(0)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), 4)
+        self.assertIn('--platform linux/amd64', calls[0])
+        self.assertIn('--platform linux/arm64', calls[1])
+        self.assertIn('package-release.py', calls[2])
+        self.assertIn('release create', calls[3])
+
+    def test_existing_image_is_reused_and_only_explicit_not_found_allows_build(self):
+        workflow = (ROOT/'.github/workflows/release.yml').read_text()
+        step = workflow.split('      - name: Preserve an existing version image\n', 1)[1]
+        step = step.split('      - uses: docker/build-push-action', 1)[0]
+        run = step.split('        run: |\n', 1)[1]
+        script = '\n'.join(line[10:] for line in run.splitlines() if line.startswith('          '))
+        executable = self.repo/'docker'
+        executable.write_text('#!/bin/sh\necho "$PROBE_ERROR" >&2\nexit "$PROBE_STATUS"\n')
+        executable.chmod(0o700)
+        for status, error, wanted, output in [(0, '', 0, 'exists=true\n'),
+            (1, 'manifest unknown', 0, 'exists=false\n'),
+            (1, 'ERROR: ghcr.io/example/infra-expiry:0.9.8: not found', 0, 'exists=false\n'),
+            (1, 'registry connection timed out', 1, ''),
+            (1, 'credential helper: executable file not found', 1, ''),
+            (1, 'proxy endpoint returned 404 Not Found', 1, '')]:
+            with self.subTest(error=error):
+                target = self.repo/'probe-output'
+                target.write_text('')
+                env = dict(os.environ, PATH=str(self.repo)+':'+os.environ['PATH'], PROBE_STATUS=str(status),
+                    PROBE_ERROR=error, RELEASE_IMAGE='ghcr.io/example/infra-expiry:0.9.8', RUNNER_TEMP=str(self.repo),
+                    GITHUB_OUTPUT=str(target))
+                result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=self.repo,
+                    env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, wanted)
+                self.assertEqual(target.read_text(), output)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -43,3 +43,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests
           python3 scripts/check-public.py --ref HEAD
           python3 scripts/package-release.py
+      - name: Verify third-party notices match dependencies
+        run: |
+          python3 scripts/third-party.py
+          git diff --exit-code -- third_party

@@ -126,7 +126,7 @@ docker run --rm --network none --read-only --cap-drop ALL \
 export BACKUP_DIR="$HOME/.local/state/infra-expiry/backups"
 export RESTORE_DIR="$HOME/.local/state/infra-expiry/restore-check"
 # 填写与备份匹配的实际镜像；源码部署可用 infra-expiry:local
-export RESTORE_IMAGE=ghcr.io/mengdebiao/infra-expiry:0.2.2
+export RESTORE_IMAGE=ghcr.io/mengdebiao/infra-expiry:0.2.3
 mkdir -m 700 "$RESTORE_DIR"
 # Linux 改用 sudo install -d -o 65532 -g 65532 -m 700 "$RESTORE_DIR"
 docker run --rm --network none --read-only --cap-drop ALL \

@@ -135,38 +135,51 @@ Go 构建步骤将 `/root/.cache/go-build` 挂载为名为 `infra-expiry-go-buil
 
 以下内容不进入源码树、Release资产或Docker构建上下文：真实域名和服务器清单、BarkKey、账号密码、`.env`、数据库、通知加密密钥、备份归档、私人截图、本机绝对路径、内部对话及验收过程。`.gitignore`不会移除已被Git跟踪的文件，需要同时检查索引。
 
-### 首次公开
-
-1. 运行 `python3 scripts/check-public.py` 检查受控文件；检查文档链接、示例、LICENSE及第三方许可。
-2. 运行 README 中的测试命令，在隔离目录、端口与卷验证安装和重启。检查镜像不包含数据或机器路径。
-3. 旧开发历史如果包含内部资料，保留本地原分支，使用审查后的源码树创建无父提交的首次发布候选。不要把完整旧历史推送到公开仓库。
-4. 对候选分支运行 `python3 scripts/check-public.py --ref 候选分支`，确认可达提交与对象；检查作者邮箱也适合公开。
-5. 维护者确认仓库归属、许可证、版本说明及公开内容后，再创建仓库并只推送公开分支。不要使用 `git push --all` 或 `--mirror`。
-
-自动检查能发现常见泄露，不替代人工审查，也不能证明从未泄露过。如果曾将真实凭据推送到外部，即使删除历史也需轮换凭据。
-
 ### 发布版本
 
-版本使用稳定语义版本，例如 `v0.2.2`。创建并推送tag后自动触发 GitHub Actions 的 `Release` 工作流。工作流校验版本与推送提交，先对同一提交运行CI，再构建linux/amd64及linux/arm64镜像，上传部署包、可直接粘贴的1Panel编排YAML、安装器和SHA256SUMS，并创建Release。同一版本的发布串行执行，不取消正在进行的发布。
+发布前检查受控文件及可达历史：`python3 scripts/check-public.py`、`python3 scripts/check-public.py --ref HEAD`。同步当前版本引用、CHANGELOG和Release说明，不提交真实资产或内部验收资料。
+
+版本使用稳定语义版本，例如 `v0.2.3`。推送tag触发 `Release`：校验来源提交、运行CI、构建双架构镜像，再匿名安装并验证资产与续费操作、从0.1.0升级、完整备份恢复和通知密钥保留。amd64原生运行，arm64通过QEMU运行；两者通过后才打包附件和创建Release。同版本发布串行执行。
 
 ```sh
-git tag -a v0.2.2 -m "InfraExpiry 0.2.2"
-git push origin v0.2.2
+git tag -a v0.2.3 -m "InfraExpiry 0.2.3"
+git push origin v0.2.3
 ```
 
-失败时优先在Actions重试原运行；也可手动运行Release并填写已有tag。已经发布的tag与镜像版本不可移动或覆盖，修复应发布新版本。源码、测试结果、镜像标签和Release必须对应同一提交。
+失败时优先在Actions重试原运行，或手动运行Release并填写已有tag。已有同版本镜像会复用，验收核对运行版本、架构和来源提交，来源不符时拒绝发布。已发布tag与镜像版本不可移动或覆盖，代码修复应发布新版本。
 
 镜像标签采用精确版本号，不用latest作为安装默认值。维护者需将GitHub容器包设置为public并验证匿名拉取；构建发布使用仓库的GITHUB_TOKEN，不在源码写访问令牌。部署包版本和镜像引用由打包脚本统一替换：
 
 ```sh
-python3 scripts/package-release.py --version 0.2.2 --repository mengdebiao/infra-expiry
+python3 scripts/package-release.py --version 0.2.3 --repository mengdebiao/infra-expiry
 ```
 
-发布完成后，匿名拉取镜像并实际执行远程安装命令，验证安装、备份、恢复与升级。1Panel 使用容器编排，网站反向代理与 HTTPS 需在目标面板配置。文档明确区分已经验证的操作与目标环境配置。
+需要本地验证已发布镜像时执行：
+
+```sh
+python3 scripts/verify-release.py --version 0.2.3 \
+  --image ghcr.io/mengdebiao/infra-expiry:0.2.3 --platform linux/arm64 \
+  --root "$HOME/.local/state/infra-expiry/verification"
+```
+
+按本机架构选择linux/amd64或linux/arm64。验收只使用合成资产、关闭检测和提醒，使用独立实例名、端口及数据卷；完整备份和恢复使用本次验收的数据卷，避免宿主机目录权限差异。失败阶段显示在终端，资料保留在私有验收目录。1Panel的反向代理、网络与HTTPS仍需在目标面板实际验证。
+
+### 验收资源维护
+
+默认只预览，确认清单后再应用：
+
+```sh
+python3 scripts/cleanup-validation.py --root "$HOME/.local/state/infra-expiry/verification"
+python3 scripts/cleanup-validation.py --root "$HOME/.local/state/infra-expiry/verification" --apply
+```
+
+工具只识别验收程序创建的标记目录和同名Compose资源。仅清理已通过、容器停止且数据卷和专用网络没有外部引用的实例，并输出文件数量、大小、容器、卷和网络清单。未标记目录、失败资料、运行中实例和符号链接保留；当前部署、真实备份、旧验收资料与构建缓存不在此范围。发布工作流自动清理本次成功验收资源，失败资料保留至runner结束。
+
+日常完整备份继续使用 `scripts/backup.sh --keep 14` 按实例保留，关键升级前备份另存到独立私有目录。数据库快照不能替代完整备份；不通过全局Docker清理处理磁盘占用。
 
 ### 持续维护
 
-新增数据库迁移，禁止改写已发布迁移。修改固定依赖后更新 `third_party/`；发布前检查基础镜像与Actions引用。Release说明列出具体变更、升级注意与验证范围，避免包含私有验收数据。
+新增数据库迁移，禁止改写已发布迁移。Dependabot每周提交Go、前端、Actions和基础镜像的更新建议，次版本与补丁分组，主版本单独评估；不自动合并。修改依赖后运行 `python3 scripts/third-party.py` 更新许可，CI检查清单一致性。Release说明列出具体变更、升级注意与验证范围，避免包含私有验收数据。
 
 启用分支保护、GitHub私密漏洞报告与凭据扫描。不要上传用真实资产生成的截图；产品截图应来自独立演示数据。
 

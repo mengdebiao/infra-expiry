@@ -8,6 +8,8 @@ Go、Node、pnpm 和依赖版本以仓库中的固定配置为准。按 README �
 
 提交使用 Commitizen 格式，例如 `fix(assets): 修复到期日期核对`。Pull Request 说明具体问题、最终行为及验证结果。新增依赖需更新 `third_party/` 中的许可清单，并解释它为何必要。
 
+Dependabot每周提供依赖更新建议，不自动合并。更新依赖后运行 `python3 scripts/third-party.py`，提交同步后的许可清单；CI检查清单与当前依赖一致。涉及主版本、Go版本或基础镜像的更新需检查构建与运行行为。
+
 发现凭据泄露或可利用的安全问题时，请使用仓库启用的私密漏洞报告渠道；不要在公开 Issue 中附上真实密钥或未处理的攻击细节。发布者应在 GitHub 设置中开启 Private vulnerability reporting。
 
 诊断、构建缓存和版本发布见[开发与维护](docs/maintaining.md)。

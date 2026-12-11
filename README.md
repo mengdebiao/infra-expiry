@@ -38,8 +38,8 @@
 准备好 Docker 和 Docker Compose，执行：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.2/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
-  bash /tmp/infra-expiry-install.sh --version 0.2.2
+curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.3/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
+  bash /tmp/infra-expiry-install.sh --version 0.2.3
 ```
 
 安装器自动生成密码、拉取镜像并等待启动完成，支持 Linux amd64 / arm64。版本下载见 [GitHub Release](https://github.com/mengdebiao/infra-expiry/releases)。
@@ -65,7 +65,7 @@ docker run -d --name infra-expiry \
   -p 127.0.0.1:8081:8081 --env-file .env \
   -e ADDRESS=:8081 -e DATA_DIR=/data -e GOMEMLIMIT=96MiB \
   --mount type=volume,source=infra-expiry_data,target=/data \
-  ghcr.io/mengdebiao/infra-expiry:0.2.2
+  ghcr.io/mengdebiao/infra-expiry:0.2.3
 ```
 
 访问与登录方式同上。数据保存在 `infra-expiry_data` 命名卷，升级时保留该卷。独立 Docker 容器的备份与升级见[备份文档](docs/backup-restore.md#独立-docker-容器)。
@@ -88,7 +88,7 @@ sudo install -d -o 65532 -g 65532 -m 700 /opt/projects/infra-expiry/data
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   app:
-    image: ghcr.io/mengdebiao/infra-expiry:0.2.2
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.3
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:
@@ -176,6 +176,12 @@ docker compose up -d --wait --wait-timeout 120 app
 ```
 
 保留实例名与数据卷，不使用 `docker compose down -v`。完整恢复、回退和密码重置见[备份文档](docs/backup-restore.md)；版本变更见[CHANGELOG](CHANGELOG.md)。
+
+## 常见问题
+
+- **启动报 permission denied**：数据目录需要允许容器UID 65532写入，按[1Panel权限说明](docs/1panel.md#容器编排)处理。
+- **修改初始密码后仍不能登录**：该参数只用于首次初始化，已有账号在系统设置修改；忘记密码见[密码重置](docs/backup-restore.md#密码重置)。
+- **更换域名后登录异常**：更新`PUBLIC_ORIGIN`并重新部署，确保与浏览器实际访问地址一致。
 
 ## 开发与贡献
 
