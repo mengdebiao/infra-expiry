@@ -3,7 +3,7 @@
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   infra-expiry:
-    image: ghcr.io/mengdebiao/infra-expiry:0.2.4
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.5
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:

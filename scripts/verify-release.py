@@ -77,6 +77,8 @@ def seed(client, legacy=False):
 
 class Verifier:
     def __init__(self, args):
+        native = Docker().run('version', '--format', '{{.Server.Os}}/{{.Server.Arch}}').strip()
+        require(native == args.platform, 'requested platform must match Docker daemon native platform')
         self.args = args
         self.identifier = uuid.uuid4().hex[:12]
         args.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -87,7 +89,7 @@ class Verifier:
         self.env = os.environ.copy()
         for key in ['APP_IMAGE', 'APP_VERSION', 'APP_PORT', 'APP_BIND_ADDRESS', 'PUBLIC_ORIGIN', 'TRUSTED_PROXIES',
                     'OPERATOR_USERNAME', 'OPERATOR_PASSWORD', 'BUSINESS_TIMEZONE', 'GOMEMLIMIT', 'COMPOSE_PROJECT_NAME',
-                    'COMPOSE_ENV_FILES', 'COMPOSE_DISABLE_ENV_FILE', 'COMPOSE_FILE']:
+                    'COMPOSE_ENV_FILES', 'COMPOSE_DISABLE_ENV_FILE', 'COMPOSE_FILE', 'DOCKER_DEFAULT_PLATFORM']:
             self.env.pop(key, None)
         if not self.env.get('DOCKER_HOST'):
             contexts = json.loads(Docker().run('context', 'inspect'))
@@ -95,7 +97,7 @@ class Verifier:
         anonymous = self.directory/'docker-config'
         anonymous.mkdir(mode=0o700)
         (anonymous/'config.json').write_text('{"auths":{}}')
-        self.env.update(DOCKER_CONFIG=str(anonymous), DOCKER_DEFAULT_PLATFORM=args.platform)
+        self.env.update(DOCKER_CONFIG=str(anonymous))
         self.docker = Docker(self.env)
         self.record_stage('initialize')
 

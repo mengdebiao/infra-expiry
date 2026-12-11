@@ -84,19 +84,24 @@ class ReleaseWorkflowTests(unittest.TestCase):
         return result, calls.read_text().splitlines()
 
     def test_failed_image_verification_prevents_release_creation(self):
-        result, calls = self.publication(7)
-        self.assertEqual(result.returncode, 7)
-        self.assertEqual(len(calls), 1)
-        self.assertIn('verify-release.py', calls[0])
+        workflow = (ROOT/'.github/workflows/release.yml').read_text()
+        publication = workflow.split('\n  publish:\n', 1)[1]
+        self.assertIn('needs: [validate, build, verify]', publication)
+        self.assertNotIn('if: always()', publication)
 
     def test_both_architectures_pass_before_packaging_and_publishing(self):
+        workflow = (ROOT/'.github/workflows/release.yml').read_text()
+        verification = workflow.split('\n  verify:\n', 1)[1].split('\n  publish:\n', 1)[0]
+        self.assertIn('runner: ubuntu-26.04\n            platform: linux/amd64', verification)
+        self.assertIn('runner: ubuntu-26.04-arm\n            platform: linux/arm64', verification)
+        self.assertIn('runs-on: ${{ matrix.runner }}', verification)
+        self.assertIn('fail-fast: false', verification)
+        self.assertIn('--platform "$RELEASE_PLATFORM"', verification)
         result, calls = self.publication(0)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 4)
-        self.assertIn('--platform linux/amd64', calls[0])
-        self.assertIn('--platform linux/arm64', calls[1])
-        self.assertIn('package-release.py', calls[2])
-        self.assertIn('release create', calls[3])
+        self.assertEqual(len(calls), 2)
+        self.assertIn('package-release.py', calls[0])
+        self.assertIn('release create', calls[1])
 
     def test_existing_image_is_reused_and_only_explicit_not_found_allows_build(self):
         workflow = (ROOT/'.github/workflows/release.yml').read_text()

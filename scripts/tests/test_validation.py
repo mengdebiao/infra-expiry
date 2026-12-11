@@ -1,5 +1,6 @@
 import http.server
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -46,6 +47,25 @@ class ClientTests(unittest.TestCase):
             capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(destination.exists())
+
+    def test_verification_rejects_a_foreign_architecture_before_installing(self):
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = Path(temporary)
+            docker = fixture/'docker'
+            docker.write_text('#!/bin/sh\ncase "$1" in\n'
+                              'version) echo linux/amd64;;\n'
+                              'context) echo \'[{"Endpoints":{"docker":{"Host":"unix:///synthetic.sock"}}}]\';;\n'
+                              'esac\n')
+            docker.chmod(0o700)
+            destination = fixture/'private-verification'
+            env = dict(os.environ, PATH=str(fixture)+':'+os.environ['PATH'])
+            result = subprocess.run([sys.executable, str(root/'scripts/verify-release.py'), '--version', '0.2.4',
+                '--image', 'ghcr.io/example/infra-expiry:0.2.4', '--platform', 'linux/arm64', '--root', str(destination)],
+                env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('must match Docker daemon native platform', result.stderr)
+            self.assertFalse(destination.exists())
 
 
 class DockerFixture:
