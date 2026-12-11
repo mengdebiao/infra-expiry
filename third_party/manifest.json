@@ -1,5 +1,5 @@
 {
-  "scope": "Go server dependencies and installed frontend production dependency tree; conservative superset of bundled code",
+  "scope": "Go server dependencies for linux/amd64 and linux/arm64 with CGO disabled, and installed frontend production dependency tree; conservative superset of bundled code",
   "components": [
     {
       "ecosystem": "go",
@@ -48,29 +48,11 @@
     },
     {
       "ecosystem": "go",
-      "name": "github.com/mattn/go-isatty",
-      "version": "v0.0.24",
-      "declared_license": "see license text",
-      "files": [
-        "third_party/go/github.com_mattn_go-isatty/LICENSE"
-      ]
-    },
-    {
-      "ecosystem": "go",
       "name": "github.com/mfridman/interpolate",
       "version": "v0.2.0",
       "declared_license": "see license text",
       "files": [
         "third_party/go/github.com_mfridman_interpolate/LICENSE.txt"
-      ]
-    },
-    {
-      "ecosystem": "go",
-      "name": "github.com/ncruces/go-strftime",
-      "version": "v1.1.0",
-      "declared_license": "see license text",
-      "files": [
-        "third_party/go/github.com_ncruces_go-strftime/LICENSE"
       ]
     },
     {
