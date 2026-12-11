@@ -9,6 +9,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReleasePackageTests(unittest.TestCase):
+    def test_requested_version_updates_installer_and_all_compose_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            result = subprocess.run(['python3', str(ROOT/'scripts/package-release.py'), '--version', '0.9.8',
+                                     '--output', temporary], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            root = Path(temporary)
+            self.assertIn('version=0.9.8\n', (root/'install.sh').read_text())
+            self.assertIn('ghcr.io/mengdebiao/infra-expiry:0.9.8',
+                          (root/'infra-expiry-1panel-compose-0.9.8.yaml').read_text())
+            with tarfile.open(root/'infra-expiry-deploy-0.9.8.tar.gz') as tar:
+                for name in ['compose.yaml', '1panel-compose.yaml', '.env.example']:
+                    self.assertIn('ghcr.io/mengdebiao/infra-expiry:0.9.8',
+                                  tar.extractfile('infra-expiry/'+name).read().decode(), name)
+
     def test_release_provides_panel_compose_as_checked_attachment_and_in_deployment_package(self):
         with tempfile.TemporaryDirectory() as temporary:
             result = subprocess.run(['python3', str(ROOT/'scripts/package-release.py'), '--version', '0.2.0',

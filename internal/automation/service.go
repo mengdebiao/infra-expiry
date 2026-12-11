@@ -123,7 +123,7 @@ func getJob(ctx context.Context, q queryer, id int64) (PublicJob, error) {
 }
 func (s *Service) domainManagement(ctx context.Context, q queryer, id any, at time.Time) (string, error) {
 	var state string
-	e := q.QueryRowContext(ctx, "SELECT "+assetmanagement.SQL("management_status", "expires_on", "?")+" FROM domains WHERE id=?", at.In(s.loc).Format("2006-01-02"), id).Scan(&state)
+	e := q.QueryRowContext(ctx, "SELECT "+assetmanagement.SQL("management_status", "expires_on", "?")+" FROM domains WHERE id=?", stamp(at), id).Scan(&state)
 	return state, e
 }
 func (s *Service) GetJob(ctx context.Context, id int64) (PublicJob, error) {
@@ -397,7 +397,7 @@ func (s *Service) runOne(parent context.Context) (err error) {
 		var version, target, protocol, management string
 		var port int
 		if table == "domains" {
-			e = s.db.QueryRowContext(ctx, "SELECT updated_at,name,"+assetmanagement.SQL("management_status", "expires_on", "?")+" FROM domains WHERE id=?", time.Now().In(s.loc).Format("2006-01-02"), j.ResourceID).Scan(&version, &target, &management)
+			e = s.db.QueryRowContext(ctx, "SELECT updated_at,name,"+assetmanagement.SQL("management_status", "expires_on", "?")+" FROM domains WHERE id=?", stamp(time.Now()), j.ResourceID).Scan(&version, &target, &management)
 		} else {
 			e = s.db.QueryRowContext(ctx, "SELECT updated_at,host,port,protocol FROM ssl_monitors WHERE id=?", j.ResourceID).Scan(&version, &target, &port, &protocol)
 		}

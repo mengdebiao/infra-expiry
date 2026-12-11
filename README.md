@@ -1,6 +1,6 @@
 # InfraExpiry · 到期台账
 
-集中管理域名、SSL 证书和服务器的到期日期、续费记录与服务商入口，通过 Bark 接收到期提醒。
+集中管理域名、SSL 证书和服务器的到期时间、续费记录与服务商入口，通过 Bark 接收到期提醒。
 
 一个容器即可运行，内置 SQLite，无需另装数据库。每个部署实例只有一个登录账号，支持明亮、暗黑与自动主题。
 
@@ -38,8 +38,8 @@
 准备好 Docker 和 Docker Compose，执行：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.1.0/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
-  bash /tmp/infra-expiry-install.sh --version 0.1.0
+curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.0/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
+  bash /tmp/infra-expiry-install.sh --version 0.2.0
 ```
 
 安装器自动生成密码、拉取镜像并等待启动完成，支持 Linux amd64 / arm64。版本下载见 [GitHub Release](https://github.com/mengdebiao/infra-expiry/releases)。
@@ -65,7 +65,7 @@ docker run -d --name infra-expiry \
   -p 127.0.0.1:8081:8081 --env-file .env \
   -e ADDRESS=:8081 -e DATA_DIR=/data -e GOMEMLIMIT=96MiB \
   --mount type=volume,source=infra-expiry_data,target=/data \
-  ghcr.io/mengdebiao/infra-expiry:0.1.0
+  ghcr.io/mengdebiao/infra-expiry:0.2.0
 ```
 
 访问与登录方式同上。数据保存在 `infra-expiry_data` 命名卷，升级时保留该卷。独立 Docker 容器的备份与升级见[备份文档](docs/backup-restore.md#独立-docker-容器)。
@@ -88,7 +88,7 @@ sudo install -d -o 65532 -g 65532 -m 700 /opt/projects/infra-expiry/data
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   app:
-    image: ghcr.io/mengdebiao/infra-expiry:0.1.0
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.0
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:
@@ -131,6 +131,8 @@ networks:
 
 ## 资产与续费
 
+到期时间支持时分秒，按系统时区填写和显示；手工选择日期默认 `23:59:59`，可修改。
+
 - **登记续费**：记录付款并更新期限；补录或编辑历史不改变当前期限。
 - **不再续费**：立即停止提醒，到期后自动归档。
 - **立即归档**：现在停止提醒与检测，保留资产资料和续费历史。
@@ -139,7 +141,7 @@ networks:
 
 ## 提醒与检测
 
-在“系统设置”配置 Bark 服务地址和设备 Key，发送测试通知后开启提醒。Key 加密保存；提醒按业务时区每日发送，发送记录可在系统日志查看。
+在“系统设置”配置 Bark 服务地址和设备 Key，发送测试通知后开启提醒。Key 加密保存；提醒归入“到期台账”分组，按业务时区每日发送，发送记录可在系统日志查看。
 
 容器日志显示启动版本、监听地址和停止过程，时间使用 `BUSINESS_TIMEZONE`；业务操作与检测记录在网页“系统日志”查看。
 

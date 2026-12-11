@@ -32,7 +32,7 @@ func assetFixture(t *testing.T) (*Service, *sql.DB) {
 }
 func seedCheck(t *testing.T, db *sql.DB, table string, id int64) {
 	t.Helper()
-	dates := "detected_registered_on='2020-01-01',detected_expires_on='2099-01-01'"
+	dates := "detected_registered_on='2020-01-01',detected_expires_on='2099-01-01T15:59:59.000000000Z'"
 	if table == "ssl_monitors" {
 		dates = "detected_not_before='2020-01-01T00:00:00Z',detected_not_after='2099-01-01T00:00:00Z'"
 	}
@@ -47,7 +47,7 @@ func TestTargetChangeInvalidatesDetectionAndPreservesManualValues(t *testing.T) 
 		initial, changed           map[string]any
 		manualField, detectedField string
 	}{
-		{"domain", "domains", map[string]any{"name": "old.example.com", "expires_on": "2030-01-01"}, map[string]any{"name": "different.org"}, "expires_on", "detected_expires_on"},
+		{"domain", "domains", map[string]any{"name": "old.example.com", "expires_on": "2030-01-01T15:59:59.000000000Z"}, map[string]any{"name": "different.org"}, "expires_on", "detected_expires_on"},
 		{"ssl host", "ssl_monitors", map[string]any{"host": "old.example.com", "not_after": "2030-01-01T00:00:00Z"}, map[string]any{"host": "new.example.com"}, "not_after", "detected_not_after"},
 		{"ssl port", "ssl_monitors", map[string]any{"host": "old.example.com", "not_after": "2030-01-01T00:00:00Z"}, map[string]any{"port": 587}, "not_after", "detected_not_after"},
 		{"ssl protocol", "ssl_monitors", map[string]any{"host": "old.example.com", "not_after": "2030-01-01T00:00:00Z"}, map[string]any{"protocol": "smtp_starttls"}, "not_after", "detected_not_after"},
@@ -117,7 +117,7 @@ func TestEquivalentTargetAndNotesPreserveDetection(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if v["detected_expires_on"] != "2099-01-01" || v["last_check_status"] != "succeeded" {
+	if v["detected_expires_on"] != "2099-01-01T15:59:59.000000000Z" || v["last_check_status"] != "succeeded" {
 		t.Fatal(v)
 	}
 }
@@ -260,7 +260,7 @@ func flipPreference(t *testing.T, db *sql.DB, gate *snapshotGate) func() {
 func TestListPreservesFilterSnapshotDuringPreferenceChange(t *testing.T) {
 	s, db, gate := gatedFixture(t, "commit")
 	ctx := context.Background()
-	expiry := time.Now().In(s.loc).AddDate(0, 0, 10).Format("2006-01-02")
+	expiry := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, 10))
 	for n := 0; n < 100; n++ {
 		if _, e := s.Save(ctx, "domains", 0, map[string]any{"name": fmt.Sprintf("asset%d.com", n), "expires_on": expiry}); e != nil {
 			t.Fatal(e)
@@ -283,7 +283,7 @@ func TestListPreservesFilterSnapshotDuringPreferenceChange(t *testing.T) {
 }
 func TestReadUsesOneSnapshotForAssetAndPreferences(t *testing.T) {
 	s, db, gate := gatedFixture(t, "read")
-	expiry := time.Now().In(s.loc).AddDate(0, 0, 10).Format("2006-01-02")
+	expiry := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, 10))
 	v, e := s.Save(context.Background(), "domains", 0, map[string]any{"name": "read.com", "expires_on": expiry})
 	if e != nil {
 		t.Fatal(e)
@@ -300,7 +300,7 @@ func TestReadUsesOneSnapshotForAssetAndPreferences(t *testing.T) {
 }
 func TestDashboardCountAndAttentionUseOneSnapshot(t *testing.T) {
 	s, db, gate := gatedFixture(t, "count")
-	expiry := time.Now().In(s.loc).AddDate(0, 0, 10).Format("2006-01-02")
+	expiry := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, 10))
 	if _, e := s.Save(context.Background(), "domains", 0, map[string]any{"name": "attention.com", "expires_on": expiry}); e != nil {
 		t.Fatal(e)
 	}
@@ -318,7 +318,7 @@ func TestDashboardCountAndAttentionUseOneSnapshot(t *testing.T) {
 }
 func TestHTTPPatchTargetClearsPreviouslyDetectedExpiry(t *testing.T) {
 	s, db := assetFixture(t)
-	v, e := s.Save(context.Background(), "domains", 0, map[string]any{"name": "old.example.com", "expires_on": "2030-01-01"})
+	v, e := s.Save(context.Background(), "domains", 0, map[string]any{"name": "old.example.com", "expires_on": "2030-01-01T15:59:59.000000000Z"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -343,4 +343,9 @@ func TestHTTPPatchTargetClearsPreviouslyDetectedExpiry(t *testing.T) {
 	if body.Data["status"] != "unknown" || body.Data["detected_expires_on"] != nil || body.Data["last_check_status"] != nil || body.Data["expires_on"] != nil {
 		t.Fatalf("HTTP patch retained prior target check: %s", response.Body.String())
 	}
+}
+
+// Build current-format test inputs for a business calendar day.
+func testExpiryDay(at time.Time) string {
+	return time.Date(at.Year(), at.Month(), at.Day(), 23, 59, 59, 0, at.Location()).UTC().Format("2006-01-02T15:04:05.000000000Z")
 }

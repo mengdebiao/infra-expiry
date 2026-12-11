@@ -204,7 +204,7 @@ func integrity(ctx context.Context, db *sql.DB) error {
 	}
 	return rows.Err()
 }
-func migrate(ctx context.Context, db *sql.DB, dir string, files fs.FS) error {
+func migrate(ctx context.Context, db *sql.DB, cfg Config, files fs.FS) error {
 	digests, latest, e := migrationDigests(files)
 	if e != nil {
 		return e
@@ -217,7 +217,7 @@ func migrate(ctx context.Context, db *sql.DB, dir string, files fs.FS) error {
 		return e
 	}
 	if current > 0 && current < latest {
-		if _, e = createBackup(ctx, db, dir, current, latest); e != nil {
+		if _, e = createBackup(ctx, db, cfg.DataDir, current, latest); e != nil {
 			return fmt.Errorf("upgrade backup failed: %w", e)
 		}
 	}
@@ -227,6 +227,25 @@ func migrate(ctx context.Context, db *sql.DB, dir string, files fs.FS) error {
 	}
 	provider, e := goose.NewProvider("", db, files, goose.WithStore(&digestStore{Store: base, digests: digests}), goose.WithDisableGlobalRegistry(true))
 	if e != nil {
+		return e
+	}
+	// Startup is exclusive. A single physical connection keeps the temporary
+	// migration context instance-local, without process-wide timezone state.
+	loc, e := cfg.BusinessLocation()
+	if e != nil {
+		return e
+	}
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	defer func() {
+		db.ExecContext(context.Background(), "DROP TABLE IF EXISTS temp.infra_expiry_migration_context")
+		db.SetMaxOpenConns(4)
+		db.SetMaxIdleConns(4)
+	}()
+	if _, e = db.ExecContext(ctx, "CREATE TEMP TABLE infra_expiry_migration_context(timezone TEXT NOT NULL)"); e != nil {
+		return e
+	}
+	if _, e = db.ExecContext(ctx, "INSERT INTO temp.infra_expiry_migration_context VALUES(?)", loc.String()); e != nil {
 		return e
 	}
 	if _, e = provider.Up(ctx); e != nil {

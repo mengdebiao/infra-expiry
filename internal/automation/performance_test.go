@@ -6,7 +6,6 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"io"
-	"modernc.org/sqlite"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -20,7 +19,7 @@ func seedChecks(t *testing.T, db *sql.DB, domains, ssl int) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	today := time.Now().In(loc).Format("2006-01-02")
+	today := testExpiryDay(time.Now().In(loc))
 	for i := 0; i < domains; i++ {
 		if _, e := db.Exec("INSERT INTO domains(name,expires_on,auto_check,created_at,updated_at) VALUES(?,?,1,?,?)", fmt.Sprintf("pending-%d.example", i), today, now, now); e != nil {
 			t.Fatal(e)
@@ -96,7 +95,7 @@ func TestPeriodicRotatesWithOneQueueSlot(t *testing.T) {
 
 type countedDriver struct {
 	rows *atomic.Int64
-	base sqlite.Driver
+	base driver.Driver
 }
 
 func (d *countedDriver) Open(name string) (driver.Conn, error) {
@@ -144,7 +143,7 @@ func TestReminderValidationReadsOnlyItsTarget(t *testing.T) {
 	seedChecks(t, db, 500, 0)
 	var rows atomic.Int64
 	name := fmt.Sprintf("counted-reminder-%d", countedSequence.Add(1))
-	sql.Register(name, &countedDriver{rows: &rows})
+	sql.Register(name, &countedDriver{rows: &rows, base: db.Driver()})
 	counted, e := sql.Open(name, "file:"+filepath.Join(cfg.DataDir, "app.sqlite")+"?_txlock=immediate")
 	if e != nil {
 		t.Fatal(e)
@@ -159,7 +158,7 @@ func TestReminderValidationReadsOnlyItsTarget(t *testing.T) {
 	rows.Store(0)
 	id := int64(1)
 	loc, _ := cfg.BusinessLocation()
-	expiry := time.Now().In(loc).Format("2006-01-02")
+	expiry := testExpiryDay(time.Now().In(loc))
 	valid, e := s.reminderStillValid(context.Background(), "domains", &id, expiry)
 	if e != nil || !valid {
 		t.Fatalf("valid reminder rejected: %v %v", valid, e)

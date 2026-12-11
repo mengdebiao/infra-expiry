@@ -27,7 +27,7 @@ func fixture(t *testing.T) (*sql.DB, platform.Config) {
 func addDomain(t *testing.T, db *sql.DB, mode string) int64 {
 	t.Helper()
 	loc, _ := time.LoadLocation("Asia/Shanghai")
-	row, e := assets.New(db, loc).Save(context.Background(), "domains", 0, map[string]any{"name": "example.com", "expires_on": "2030-05-20"})
+	row, e := assets.New(db, loc).Save(context.Background(), "domains", 0, map[string]any{"name": "example.com", "expires_on": "2030-05-20T15:59:59.000000000Z"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -56,7 +56,7 @@ func TestRDAPQueriesAuthorityAndUnknownDates(t *testing.T) {
 	d.bootstrapURL = server.URL + "/bootstrap"
 	d.do = server.Client().Do
 	result, e := d.Domain(context.Background(), "https://EXAMPLE.com/a")
-	if e != nil || result.ExpiresOn == nil || *result.ExpiresOn != "2031-02-03" {
+	if e != nil || result.ExpiresOn == nil || *result.ExpiresOn != "2031-02-03T00:00:00.000000000Z" {
 		t.Fatalf("RDAP=%+v error=%v", result, e)
 	}
 	if len(requests) != 2 || requests[0] != "/bootstrap" || requests[1] != "/domain/example.com" {
@@ -72,7 +72,7 @@ func TestJobDedupeManualExpiryAndFailureRetention(t *testing.T) {
 		if fail {
 			return DomainResult{}, errors.New("private provider detail must not leak")
 		}
-		date := "2031-02-03"
+		date := "2031-02-03T15:59:59.000000000Z"
 		return DomainResult{ExpiresOn: &date}, nil
 	}})
 	if e != nil {
@@ -92,7 +92,7 @@ func TestJobDedupeManualExpiryAndFailureRetention(t *testing.T) {
 		t.Fatal(e)
 	}
 	var manual, detected, status string
-	if e = db.QueryRow("SELECT expires_on,detected_expires_on,last_check_status FROM domains WHERE id=?", id).Scan(&manual, &detected, &status); e != nil || manual != "2031-02-03" || detected != "2031-02-03" || status != "succeeded" {
+	if e = db.QueryRow("SELECT expires_on,detected_expires_on,last_check_status FROM domains WHERE id=?", id).Scan(&manual, &detected, &status); e != nil || manual != "2031-02-03T15:59:59.000000000Z" || detected != "2031-02-03T15:59:59.000000000Z" || status != "succeeded" {
 		t.Fatalf("manual/detected=%q/%q/%q err=%v", manual, detected, status, e)
 	}
 	fail = true
@@ -103,7 +103,7 @@ func TestJobDedupeManualExpiryAndFailureRetention(t *testing.T) {
 		t.Fatal(e)
 	}
 	db.QueryRow("SELECT detected_expires_on,last_check_status FROM domains WHERE id=?", id).Scan(&detected, &status)
-	if detected != "2031-02-03" || status != "failed" {
+	if detected != "2031-02-03T15:59:59.000000000Z" || status != "failed" {
 		t.Fatalf("failure overwrote observation: %q %q", detected, status)
 	}
 	var errorCode string
@@ -120,7 +120,7 @@ func TestBatchRollbackAndCancelledLateResult(t *testing.T) {
 	s, e := newService(db, cfg, dependencies{domain: func(context.Context, string) (DomainResult, error) {
 		close(started)
 		<-finish
-		date := "2031-02-03"
+		date := "2031-02-03T15:59:59.000000000Z"
 		return DomainResult{ExpiresOn: &date}, nil
 	}})
 	if e != nil {
@@ -163,7 +163,7 @@ func TestBatchRollbackAndCancelledLateResult(t *testing.T) {
 func TestBarkEncryptionResultAndDailyDedupe(t *testing.T) {
 	db, cfg := fixture(t)
 	loc, _ := time.LoadLocation("Asia/Shanghai")
-	row, e := assets.New(db, loc).Save(context.Background(), "servers", 0, map[string]any{"name": "Soon server", "expires_on": time.Now().In(loc).AddDate(0, 0, 2).Format("2006-01-02")})
+	row, e := assets.New(db, loc).Save(context.Background(), "servers", 0, map[string]any{"name": "Soon server", "expires_on": testExpiryDay(time.Now().In(loc).AddDate(0, 0, 2))})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -210,4 +210,9 @@ func TestBarkEncryptionResultAndDailyDedupe(t *testing.T) {
 	if _, e = s.RetryDelivery(context.Background(), id); e == nil {
 		t.Fatal("successful notification retried")
 	}
+}
+
+// Build current-format test inputs for a business calendar day.
+func testExpiryDay(at time.Time) string {
+	return time.Date(at.Year(), at.Month(), at.Day(), 23, 59, 59, 0, at.Location()).UTC().Format("2006-01-02T15:04:05.000000000Z")
 }

@@ -164,7 +164,7 @@ var decimal = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 var money = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$`)
 var currency = regexp.MustCompile(`^[A-Z]{3}$`)
 
-func validate(table string, v map[string]any) error {
+func (s *Service) validate(table string, v map[string]any) error {
 	for _, f := range fields[table] {
 		x := v[f]
 		switch f {
@@ -195,7 +195,15 @@ func validate(table string, v map[string]any) error {
 				}
 				v[f] = n
 			}
-		case "registered_on", "expires_on", "purchased_on":
+		case "expires_on":
+			if x != nil {
+				value, err := normalizeExpiry(x)
+				if err != nil {
+					return err
+				}
+				v[f] = value
+			}
+		case "registered_on", "purchased_on":
 			if x != nil {
 				d, ok := text(x)
 				if !ok || !validDate(d) {
@@ -309,6 +317,10 @@ func validate(table string, v map[string]any) error {
 				before := b < a
 				if pair[0] == "not_before" {
 					start, _ := time.Parse(time.RFC3339Nano, a)
+					end, _ := time.Parse(time.RFC3339Nano, b)
+					before = end.Before(start)
+				} else {
+					start, _ := time.ParseInLocation("2006-01-02", a, s.loc)
 					end, _ := time.Parse(time.RFC3339Nano, b)
 					before = end.Before(start)
 				}
@@ -527,7 +539,7 @@ func (s *Service) Save(ctx context.Context, table string, id int64, input map[st
 			}
 		}
 	}
-	if e = validate(table, v); e != nil {
+	if e = s.validate(table, v); e != nil {
 		return nil, e
 	}
 	if state == assetmanagement.Archived && (v["expires_on"] != previousExpiry || (table == "domains" && previousTarget["name"] != v["name"])) {
@@ -641,7 +653,7 @@ func (s *Service) Batch(ctx context.Context, table string, ids []int64, changes 
 			for k, x := range changes {
 				v[k] = x
 			}
-			if e = validate(table, v); e != nil {
+			if e = s.validate(table, v); e != nil {
 				return e
 			}
 			keys := make([]string, 0, len(changes))

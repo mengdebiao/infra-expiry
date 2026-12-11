@@ -17,7 +17,7 @@ func TestEventSourceUpgradePreservesUnobservedHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		if entry.Name() == "000007_event_sources.sql" {
+		if entry.Name() >= "000007" {
 			continue
 		}
 		body, err := migrations.Files.ReadFile(entry.Name())

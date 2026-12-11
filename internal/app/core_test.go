@@ -108,7 +108,7 @@ func TestDomainDatesGroupsAndBatchRollback(t *testing.T) {
 	c := setup(t)
 	c.login("a-secure-password-123")
 	gid := id(c.request("POST", "/api/v1/groups", map[string]any{"name": "Primary", "notes": "own"}, 201))
-	d := c.request("POST", "/api/v1/domains", map[string]any{"name": "https://WWW.Example.COM/path", "group_id": gid, "expires_on": "2000-01-01", "reminder_enabled": false}, 201)
+	d := c.request("POST", "/api/v1/domains", map[string]any{"name": "https://WWW.Example.COM/path", "group_id": gid, "expires_on": "2000-01-01T15:59:59.000000000Z", "reminder_enabled": false}, 201)
 	n := id(d)
 	if data(d)["name"] != "example.com" || data(d)["status"] != "expired" {
 		t.Fatalf("normalized expired result: %v", d)
@@ -118,16 +118,16 @@ func TestDomainDatesGroupsAndBatchRollback(t *testing.T) {
 	if data(unknown)["status"] != "unknown" || data(unknown)["effective_expires_on"] != nil {
 		t.Fatalf("unknown date: %v", unknown)
 	}
-	_, e := c.app.DB.Exec("UPDATE domains SET detected_expires_on='2099-01-01' WHERE id=?", n)
+	_, e := c.app.DB.Exec("UPDATE domains SET detected_expires_on='2099-01-01T15:59:59.000000000Z' WHERE id=?", n)
 	if e != nil {
 		t.Fatal(e)
 	}
 	manual := data(c.request("GET", path("domains", n), nil, 200))
-	if manual["effective_expires_on"] != "2000-01-01" {
+	if manual["effective_expires_on"] != "2000-01-01T15:59:59.000000000Z" {
 		t.Fatal(manual)
 	}
-	auto := data(c.request("PATCH", path("domains", n), map[string]any{"expires_on": "2099-01-01"}, 200))
-	if auto["effective_expires_on"] != "2099-01-01" || auto["expires_on"] != "2099-01-01" {
+	auto := data(c.request("PATCH", path("domains", n), map[string]any{"expires_on": "2099-01-01T15:59:59.000000000Z"}, 200))
+	if auto["effective_expires_on"] != "2099-01-01T15:59:59.000000000Z" || auto["expires_on"] != "2099-01-01T15:59:59.000000000Z" {
 		t.Fatal(auto)
 	}
 	c.request("POST", "/api/v1/domains/batch-update", map[string]any{"ids": []int64{n, 99999}, "reminder_enabled": true}, 404)
@@ -147,7 +147,7 @@ func TestDomainDatesGroupsAndBatchRollback(t *testing.T) {
 func TestSQLFilteringPaginationPreferencesDashboard(t *testing.T) {
 	c := setup(t)
 	c.login("a-secure-password-123")
-	for _, row := range []map[string]any{{"name": "a.com", "expires_on": "2000-01-01", "reminder_enabled": false}, {"name": "b.org"}, {"name": "c.net", "expires_on": "2099-01-01"}} {
+	for _, row := range []map[string]any{{"name": "a.com", "expires_on": "2000-01-01T15:59:59.000000000Z", "reminder_enabled": false}, {"name": "b.org"}, {"name": "c.net", "expires_on": "2099-01-01T15:59:59.000000000Z"}} {
 		c.request("POST", "/api/v1/domains", row, 201)
 	}
 	v := data(c.request("GET", "/api/v1/domains?status=expired&page=1&size=1", nil, 200))
@@ -193,16 +193,16 @@ func TestSSLAndExactServerRenewal(t *testing.T) {
 	if data(c.request("GET", path("ssl-monitors", sid), nil, 200))["status"] != "expired" {
 		t.Fatal("disabled reminder hid expiry")
 	}
-	s := c.request("POST", "/api/v1/servers", map[string]any{"name": "VM", "provider": "test", "expires_on": "2030-01-01", "renewal_price": "0.10", "currency": "USD", "configuration": map[string]any{"cpu_count": 2, "cpu_kind": "vcpu", "disks": []any{map[string]any{"size": "128", "unit": "GiB", "type": "ssd"}}}}, 201)
+	s := c.request("POST", "/api/v1/servers", map[string]any{"name": "VM", "provider": "test", "expires_on": "2030-01-01T15:59:59.000000000Z", "renewal_price": "0.10", "currency": "USD", "configuration": map[string]any{"cpu_count": 2, "cpu_kind": "vcpu", "disks": []any{map[string]any{"size": "128", "unit": "GiB", "type": "ssd"}}}}, 201)
 	n := id(s)
-	c.request("POST", path("servers", n)+"/renewals", map[string]any{"expires_on": "2030-01-01", "price": "0.20", "currency": "USD"}, 422)
-	c.request("POST", path("servers", n)+"/renewals", map[string]any{"request_key": "66666666-6666-4666-8666-666666666666", "mode": "record", "renewed_on": "2026-01-01", "expires_on": "2031-01-01", "price": "12345678901234567890.01", "currency": "USD"}, 201)
+	c.request("POST", path("servers", n)+"/renewals", map[string]any{"expires_on": "2030-01-01T15:59:59.000000000Z", "price": "0.20", "currency": "USD"}, 422)
+	c.request("POST", path("servers", n)+"/renewals", map[string]any{"request_key": "66666666-6666-4666-8666-666666666666", "mode": "record", "renewed_on": "2026-01-01", "expires_on": "2031-01-01T15:59:59.000000000Z", "price": "12345678901234567890.01", "currency": "USD"}, 201)
 	v := data(c.request("GET", path("servers", n)+"/renewals", nil, 200))
 	items := v["list"].([]any)
 	if len(items) != 1 || items[0].(map[string]any)["price"] != "12345678901234567890.01" {
 		t.Fatal(v)
 	}
-	if data(c.request("GET", path("servers", n), nil, 200))["expires_on"] != "2031-01-01" {
+	if data(c.request("GET", path("servers", n), nil, 200))["expires_on"] != "2031-01-01T15:59:59.000000000Z" {
 		t.Fatal("renewal not applied")
 	}
 	c.request("PATCH", path("servers", n), map[string]any{"specification": "legacy"}, 422)
@@ -215,7 +215,8 @@ func TestDatesBusinessTimezoneDueTodayAndAtomicEvent(t *testing.T) {
 	c := setup(t)
 	c.login("a-secure-password-123")
 	loc, _ := time.LoadLocation("Asia/Shanghai")
-	today := time.Now().In(loc).Format("2006-01-02")
+	at := time.Now().In(loc)
+	today := time.Date(at.Year(), at.Month(), at.Day(), 23, 59, 59, 0, loc).UTC().Format("2006-01-02T15:04:05.000000000Z")
 	v := c.request("POST", "/api/v1/domains", map[string]any{"name": "today.cn", "expires_on": today, "reminder_enabled": false}, 201)
 	if data(v)["status"] != "due_today" || data(v)["remaining_days"] != float64(0) {
 		t.Fatal(v)

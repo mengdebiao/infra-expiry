@@ -153,7 +153,7 @@ func (d *Detector) sendBark(ctx context.Context, server, key, title, body string
 		return errors.New("invalid Bark endpoint")
 	}
 	u.Path = "/push"
-	raw, _ := json.Marshal(map[string]string{"device_key": key, "title": title, "body": body, "group": "到期提醒"})
+	raw, _ := json.Marshal(map[string]string{"device_key": key, "title": title, "body": body, "group": "到期台账"})
 	req, e := http.NewRequestWithContext(ctx, "POST", u.String(), bytes.NewReader(raw))
 	if e != nil {
 		return errors.New("invalid Bark request")

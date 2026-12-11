@@ -12,7 +12,7 @@ after(harness.cleanup);
 // Catch missing provider payloads, unsafe navigation, unconfirmed management
 // writes, incorrect renewal gates, and lost URL filters using actual SFCs.
 const presets = { domains: [{ name: '后端域名平台', url: 'https://domains.example.test/manage' }], servers: [{ name: '后端服务器平台', url: 'https://servers.example.test/manage' }] };
-function asset(overrides: Record<string, unknown> = {}) { return { id: 1, name: 'asset.example', group_id: null, registered_on: null, expires_on: '2028-02-29', effective_expires_on: '2028-02-29', effective_registered_on: null, detected_expires_on: null, detected_registered_on: null, expiry_source: 'manual', expiry_verification: 'pending', tags: [], notes: '', auto_check: true, reminder_enabled: true, remind_days: null, effective_remind_days: 30, remaining_days: 20, status: 'expiring', provider: '后端域名平台', management_url: '', effective_management_url: 'https://domains.example.test/manage', management_status: 'active', renewal_price: null, currency: 'CNY', last_checked_at: null, last_check_status: null, last_check_error: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...overrides }; }
+function asset(overrides: Record<string, unknown> = {}) { return { id: 1, name: 'asset.example', group_id: null, registered_on: null, expires_on: '2028-02-29T15:59:59.000Z', effective_expires_on: '2028-02-29T15:59:59.000Z', effective_registered_on: null, detected_expires_on: null, detected_registered_on: null, expiry_source: 'manual', expiry_verification: 'pending', tags: [], notes: '', auto_check: true, reminder_enabled: true, remind_days: null, effective_remind_days: 30, remaining_days: 20, status: 'expiring', provider: '后端域名平台', management_url: '', effective_management_url: 'https://domains.example.test/manage', management_status: 'active', renewal_price: null, currency: 'CNY', last_checked_at: null, last_check_status: null, last_check_error: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', ...overrides }; }
 function assetFixture(kind: unknown, overrides: Record<string, unknown>) {
   const value: any = asset(overrides);
   if (kind === 'servers') {
@@ -22,7 +22,7 @@ function assetFixture(kind: unknown, overrides: Record<string, unknown>) {
   if (kind === 'ssl-monitors') return {id: 1, host: 'ssl.example', port: 443, protocol: 'tls', alias: '', group_id: null, not_before: null, not_after: null, expiry_mode: 'automatic', auto_check: true, reminder_enabled: true, remind_days: null, effective_remind_days: 30, detected_not_before: null, detected_not_after: null, effective_not_after: null, remaining_days: null, status: 'unknown', last_checked_at: null, last_check_status: null, last_check_error: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z'};
   return value;
 }
-const historyRecord = { id: 9, domain_id: 1, renewed_on: '2025-12-01', previous_expires_on: null, expires_on: '2028-02-29', price: null, currency: 'CNY', notes: '过去付款', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' };
+const historyRecord = { id: 9, domain_id: 1, renewed_on: '2025-12-01', previous_expires_on: null, expires_on: '2028-02-29T15:59:59.000Z', price: null, currency: 'CNY', notes: '过去付款', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' };
 async function mount(path: string, props: Record<string, unknown>, options: {
   failManagement?: boolean;
   route?: string;
@@ -228,10 +228,10 @@ test('retire confirmation explains unknown, elapsed and current expiry concisely
   for (const kind of ['domains', 'servers']) {
     for (const scenario of [
       { expires_on: null, remaining_days: null, expected: /到期日未知.*手动归档/ },
-      { expires_on: '2000-01-01', remaining_days: -1, expected: /到期日已过.*立即归档/ },
-      { expires_on: '2026-12-10', remaining_days: 0, expected: /保留在当前列表.*到期后自动归档/ },
+      { expires_on: '2000-01-01T15:59:59.000Z', remaining_days: -1, expected: /到期日已过.*立即归档/ },
+      { expires_on: '2026-12-10T15:59:59.000Z', remaining_days: 0, expected: /保留在当前列表.*到期后自动归档/ },
     ]) {
-      const editor = await mount('components/AssetDetail', { kind, id: 1, groups: [], asset: asset({ expires_on: scenario.expires_on, remaining_days: scenario.remaining_days }) });
+      const editor = await mount('components/AssetDetail', { kind, id: 1, groups: [], asset: asset({ expires_on: scenario.expires_on, remaining_days: scenario.remaining_days, status: scenario.remaining_days === null ? "unknown" : scenario.remaining_days < 0 ? "expired" : "due_today" }) });
       try {
         button('不再续费', '.el-drawer__footer button').click(); await settle();
         const dialog = dom.window.document.querySelector('.el-message-box')!;
@@ -316,7 +316,7 @@ test('archived forms protect expiry and domain target while saving editable meta
       await settle();
       const payload = editor.calls.find(c => c.method === 'PATCH')!.body;
       assert.equal(payload.notes, '归档用途');
-      assert.equal(payload.expires_on, '2028-02-29');
+      assert.equal(payload.expires_on, '2028-02-29T15:59:59.000Z');
       assert.equal(payload.name, 'asset.example');
       assert.equal('management_status' in payload, false);
     }

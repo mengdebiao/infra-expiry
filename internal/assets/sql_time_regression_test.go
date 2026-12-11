@@ -259,7 +259,7 @@ func BenchmarkCommonExpirySort20000(b *testing.B) {
 
 func seedSortAssets(t testing.TB, db *sql.DB, table string, count int) {
 	t.Helper()
-	query := fmt.Sprintf("WITH RECURSIVE n(i) AS(VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<%d) INSERT INTO %s(name,expires_on,created_at,updated_at) SELECT 'asset-'||i||'.example',CASE WHEN i%%10=0 THEN NULL ELSE date('2030-01-01','+'||(i%%365)||' days') END,'2026-12-10T00:00:00Z','2026-12-10T00:00:00Z' FROM n", count, table)
+	query := fmt.Sprintf("WITH RECURSIVE n(i) AS(VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<%d) INSERT INTO %s(name,expires_on,created_at,updated_at) SELECT 'asset-'||i||'.example',CASE WHEN i%%10=0 THEN NULL ELSE date('2030-01-01','+'||(i%%365)||' days')||'T15:59:59.000000000Z' END,'2026-12-10T00:00:00Z','2026-12-10T00:00:00Z' FROM n", count, table)
 	if _, err := db.Exec(query); err != nil {
 		t.Fatal(err)
 	}

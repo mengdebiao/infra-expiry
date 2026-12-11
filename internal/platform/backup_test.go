@@ -42,10 +42,10 @@ func backupFixture(t *testing.T) platform.Config {
 	}
 	for _, q := range []string{
 		"INSERT INTO groups(id,name,created_at,updated_at) VALUES(1,'fixture','x','x')",
-		"INSERT INTO domains(name,group_id,auto_check,expires_on,created_at,updated_at) VALUES('example.com',1,0,'2026-12-19','x','x')",
-		"INSERT INTO servers(id,name,group_id,renewal_price,currency,expires_on,created_at,updated_at) VALUES(1,'fixture-server',1,'39.90','USD','2027-12-20','x','x')",
-		"INSERT INTO server_renewals(server_id,price,currency,expires_on,created_at,updated_at) VALUES(1,'39.90','USD','2027-12-20','x','x')",
-		"INSERT INTO domain_renewals(domain_id,expires_on,renewed_on,price,currency,notes,created_at,updated_at) VALUES(1,'2026-12-19','2026-01-01',NULL,'CNY','known history','x','x')",
+		"INSERT INTO domains(name,group_id,auto_check,expires_on,created_at,updated_at) VALUES('example.com',1,0,'2026-12-19T15:59:59.000000000Z','x','x')",
+		"INSERT INTO servers(id,name,group_id,renewal_price,currency,expires_on,created_at,updated_at) VALUES(1,'fixture-server',1,'39.90','USD','2027-12-20T15:59:59.000000000Z','x','x')",
+		"INSERT INTO server_renewals(server_id,price,currency,expires_on,created_at,updated_at) VALUES(1,'39.90','USD','2027-12-20T15:59:59.000000000Z','x','x')",
+		"INSERT INTO domain_renewals(domain_id,expires_on,renewed_on,price,currency,notes,created_at,updated_at) VALUES(1,'2026-12-19T15:59:59.000000000Z','2026-01-01',NULL,'CNY','known history','x','x')",
 		"INSERT INTO ssl_monitors(host,group_id,auto_check,created_at,updated_at) VALUES('example.com',1,0,'x','x')",
 	} {
 		if _, err = db.Exec(q); err != nil {
@@ -134,7 +134,7 @@ func TestCompleteBackupPreservesSnapshotAndKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Schema != 7 || m.AppVersion != "backup-test" || m.Counts["domains"] != 1 || m.Counts["server_renewals"] != 1 || m.Counts["domain_renewals"] != 1 {
+	if m.Schema != 8 || m.AppVersion != "backup-test" || m.Counts["domains"] != 1 || m.Counts["server_renewals"] != 1 || m.Counts["domain_renewals"] != 1 {
 		t.Fatalf("manifest: %+v", m)
 	}
 	members := readMembers(t, r.Archive)
@@ -564,7 +564,7 @@ func TestRealLegacySchemaTwoBackupRestoreUpgrade(t *testing.T) {
 		}
 	}
 	var schema int
-	if e = db.QueryRow("SELECT max(version_id) FROM goose_db_version WHERE is_applied=1").Scan(&schema); e != nil || schema != 7 {
+	if e = db.QueryRow("SELECT max(version_id) FROM goose_db_version WHERE is_applied=1").Scan(&schema); e != nil || schema != 8 {
 		t.Fatal(schema, e)
 	}
 	closeDB()
@@ -596,7 +596,7 @@ func TestLatestBackupRestoreManagement(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if report.Manifest.Schema != 7 || report.Manifest.Counts["renewal_requests"] != 1 {
+	if report.Manifest.Schema != 8 || report.Manifest.Counts["renewal_requests"] != 1 {
 		t.Fatal("latest schema missing from archive")
 	}
 	dest := platform.Config{DataDir: filepath.Join(privateTempDir(t), "restored")}

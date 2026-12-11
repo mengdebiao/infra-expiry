@@ -4,11 +4,13 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 from pathlib import Path
 import re
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE_VERSION = json.loads((ROOT/'web/package.json').read_text())['version']
 
 
 def archive(path, members):
@@ -24,7 +26,7 @@ def archive(path, members):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--version', default='0.1.0')
+    parser.add_argument('--version', default=SOURCE_VERSION)
     parser.add_argument('--repository', default='mengdebiao/infra-expiry')
     parser.add_argument('--output', type=Path, default=ROOT/'release')
     args = parser.parse_args()
@@ -35,7 +37,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
 
     def source(path):
-        return (ROOT/path).read_text().replace('mengdebiao/infra-expiry', args.repository).replace('0.1.0', args.version).encode()
+        return (ROOT/path).read_text().replace('mengdebiao/infra-expiry', args.repository).replace(SOURCE_VERSION, args.version).encode()
 
     panel_compose = source('deploy/1panel/compose.yaml')
     deploy = {'infra-expiry/compose.yaml': (source('deploy/compose.yaml'), 0o644),

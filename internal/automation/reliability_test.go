@@ -58,6 +58,9 @@ func TestBarkUsesPOSTAndChecksAPIResult(t *testing.T) {
 	if request["device_key"] != "private-key" {
 		t.Fatal("key missing from POST")
 	}
+	if request["group"] != "到期台账" || request["title"] != "title" || request["body"] != "body" {
+		t.Fatal("Bark POST has incorrect grouping or message content")
+	}
 	code = 200
 	status = 500
 	if e = d.sendBark(context.Background(), "http://bark.example", "private-key", "title", "body"); e == nil {

@@ -34,6 +34,10 @@ InfraExpiry 围绕资产台账、到期检测、续费记录和提醒设计，�
 
 金额使用字符串保存，避免浮点金额误差。创建字段：`mode`（record/history）、`renewed_on`、`previous_expires_on`（可空）、`expires_on`、`price`（可空）、`currency`、`notes`及 `request_key`。
 
+域名和服务器的 `expires_on`、`detected_expires_on`、续费前后期限及到期更正使用带时区的 RFC3339 时间，统一规范化为固定九位小数的 UTC 表示，以保留检测精度和到期排序索引。注册、购买和付款日期仍使用 `YYYY-MM-DD`。页面按业务时区编辑和显示到秒；手工选择日期默认 `23:59:59`，可以修改时间。已知具体时刻的检测结果直接保留，不补成当天结束时间。过期与不再续费的自动归档按真实时刻判断，提前提醒天数继续按业务日计算。
+
+迁移8将已有按天期限一次性转换为部署业务时区当天的 `23:59:59`，同步通知版本与排队提醒，保留原请求确认记录。迁移前生成一致性快照；运行路径不再接受日期作为到期时间。升级后如需回退，应使用升级前备份。
+
 SSL 证书使用独立的手工日期与检测日期规则。
 
 数据库通过版本化 SQL 迁移升级。恢复管理保留日期、历史和原提醒偏好；已过期且提醒开启时，将按每日规则再次提醒。不再续费或归档不会替你关闭服务商平台的自动续费。
@@ -133,11 +137,11 @@ Go 构建步骤将 `/root/.cache/go-build` 挂载为名为 `infra-expiry-go-buil
 
 ### 发布版本
 
-版本使用稳定语义版本，例如 `v0.1.0`。创建并推送tag后自动触发 GitHub Actions 的 `Release` 工作流。工作流校验版本与推送提交，先对同一提交运行CI，再构建linux/amd64及linux/arm64镜像，上传部署包、可直接粘贴的1Panel编排YAML、安装器和SHA256SUMS，并创建Release。同一版本的发布串行执行，不取消正在进行的发布。
+版本使用稳定语义版本，例如 `v0.2.0`。创建并推送tag后自动触发 GitHub Actions 的 `Release` 工作流。工作流校验版本与推送提交，先对同一提交运行CI，再构建linux/amd64及linux/arm64镜像，上传部署包、可直接粘贴的1Panel编排YAML、安装器和SHA256SUMS，并创建Release。同一版本的发布串行执行，不取消正在进行的发布。
 
 ```sh
-git tag -a v0.1.0 -m "InfraExpiry 0.1.0"
-git push origin v0.1.0
+git tag -a v0.2.0 -m "InfraExpiry 0.2.0"
+git push origin v0.2.0
 ```
 
 失败时优先在Actions重试原运行；也可手动运行Release并填写已有tag。已经发布的tag与镜像版本不可移动或覆盖，修复应发布新版本。源码、测试结果、镜像标签和Release必须对应同一提交。
@@ -145,7 +149,7 @@ git push origin v0.1.0
 镜像标签采用精确版本号，不用latest作为安装默认值。维护者需将GitHub容器包设置为public并验证匿名拉取；构建发布使用仓库的GITHUB_TOKEN，不在源码写访问令牌。部署包版本和镜像引用由打包脚本统一替换：
 
 ```sh
-python3 scripts/package-release.py --version 0.1.0 --repository mengdebiao/infra-expiry
+python3 scripts/package-release.py --version 0.2.0 --repository mengdebiao/infra-expiry
 ```
 
 发布完成后，匿名拉取镜像并实际执行远程安装命令，验证安装、备份、恢复与升级。1Panel 使用容器编排，网站反向代理与 HTTPS 需在目标面板配置。文档明确区分已经验证的操作与目标环境配置。

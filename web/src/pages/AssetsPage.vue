@@ -14,6 +14,7 @@ import {
   statuses,
   timestamp,
   expirySourceLabel,
+  setDisplayTimezone,
 } from '../forms.ts';
 import { useNavigation, readableError, useDirty } from '../state.ts';
 import type { Asset, AssetKind, Group, Query } from '../types.ts';
@@ -99,6 +100,7 @@ async function loadOptions() {
   try {
     const [all, prefs] = await Promise.all([api.groups(), api.preferences()]);
     groups.value = all;
+    setDisplayTimezone(prefs.timezone);
     defaultDays.value = prefs.default_remind_days;
   } catch (e) {
     optionsError.value = readableError(e);
@@ -465,7 +467,7 @@ onMounted(initialize);
               expiryLabel(effectiveDate(row), '—')
             }}</span
             ><small class="table-subline">{{
-              remainingLabel(row.remaining_days)
+              remainingLabel(row.remaining_days, row.status)
             }}</small></template
           ></el-table-column
         ><el-table-column label="状态" min-width="128"
@@ -561,7 +563,7 @@ onMounted(initialize);
           <div class="mobile-card-body">
             <span v-if="kind !== 'ssl-monitors'" class="management-badge" :data-status="row.management_status">{{managementLabel(row.management_status)}}</span>
             <span>{{ expiryLabel(effectiveDate(row)) }}</span
-            ><strong>{{ remainingLabel(row.remaining_days) }}</strong
+            ><strong>{{ remainingLabel(row.remaining_days, row.status) }}</strong
             ><small v-if="kind === 'servers'">{{
               configurationSummary(row.configuration)
             }}</small

@@ -2,7 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { api } from '../api.ts';
-import { timestamp } from '../forms.ts';
+import { timestamp, expiryLabel } from '../forms.ts';
 import { readableError } from '../state.ts';
 import type { Asset, Renewal, RenewalResource } from '../types.ts';
 import PageState from './PageState.vue';
@@ -105,7 +105,7 @@ function busy(value: boolean) {
       class="renewal-record"
     >
       <strong>
-        {{record.previous_expires_on || '未知'}} → {{record.expires_on}}
+        {{expiryLabel(record.previous_expires_on, '未知')}} → {{expiryLabel(record.expires_on)}}
       </strong>
       <span>
         实付：{{record.price===null?'未知':record.price+' '+record.currency}}

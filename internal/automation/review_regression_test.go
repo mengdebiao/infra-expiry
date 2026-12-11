@@ -211,7 +211,7 @@ func TestReviewVerifiedTargetChangeDiscardsLateApply(t *testing.T) {
 	loc, _ := time.LoadLocation("Asia/Shanghai")
 	s, e := newService(db, cfg, dependencies{domain: func(context.Context, string) (DomainResult, error) {
 		_, e := assets.New(db, loc).Save(context.Background(), "domains", id, map[string]any{"notes": "edited during network check"})
-		date := "2031-01-01"
+		date := "2031-01-01T15:59:59.000000000Z"
 		return DomainResult{ExpiresOn: &date}, e
 	}})
 	if e != nil {
@@ -253,7 +253,7 @@ func TestReviewVerifiedLeaseAndApplyAtomicity(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	date := "2031-01-01"
+	date := "2031-01-01T15:59:59.000000000Z"
 	if _, e = db.Exec("CREATE TRIGGER review_reject_event BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT,'review fixture'); END"); e != nil {
 		t.Fatal(e)
 	}
@@ -299,8 +299,8 @@ func TestReviewVerifiedRenewalAndPagination(t *testing.T) {
 	loc, _ := time.LoadLocation("Asia/Shanghai")
 	asset := assets.New(db, loc)
 	ctx := context.Background()
-	before := time.Now().In(loc).AddDate(0, 0, 2).Format("2006-01-02")
-	after := time.Now().In(loc).AddDate(0, 0, 5).Format("2006-01-02")
+	before := testExpiryDay(time.Now().In(loc).AddDate(0, 0, 2))
+	after := testExpiryDay(time.Now().In(loc).AddDate(0, 0, 5))
 	row, e := asset.Save(ctx, "servers", 0, map[string]any{"name": "review-server", "expires_on": before})
 	if e != nil {
 		t.Fatal(e)

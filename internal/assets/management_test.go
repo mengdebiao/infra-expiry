@@ -45,7 +45,7 @@ func TestManagementTransitionsHTTP(t *testing.T) {
 			s, db := assetFixture(t)
 			ctx := context.Background()
 			call := managementHTTP(t, s)
-			future := time.Now().In(s.loc).AddDate(0, 0, 2).Format("2006-01-02")
+			future := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, 2))
 			row, e := s.Save(ctx, table, 0, map[string]any{"name": "transitions.example", "expires_on": future})
 			if e != nil {
 				t.Fatal(e)
@@ -83,9 +83,9 @@ func TestManagementDerivedArchiveAndEditingHTTP(t *testing.T) {
 			s, db := assetFixture(t)
 			ctx := context.Background()
 			call := managementHTTP(t, s)
-			today := time.Now().In(s.loc).Format("2006-01-02")
-			past := time.Now().In(s.loc).AddDate(0, 0, -1).Format("2006-01-02")
-			future := time.Now().In(s.loc).AddDate(0, 0, 5).Format("2006-01-02")
+			today := testExpiryDay(time.Now().In(s.loc))
+			past := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, -1))
+			future := testExpiryDay(time.Now().In(s.loc).AddDate(0, 0, 5))
 			var id int64
 			for i, date := range []any{past, today, nil} {
 				row, e := s.Save(ctx, table, 0, map[string]any{"name": []string{"past.example", "today.example", "unknown.example"}[i], "expires_on": date})
@@ -174,8 +174,8 @@ func TestManagementRenewalCacheAndHistoryHTTP(t *testing.T) {
 			s, db := assetFixture(t)
 			ctx := context.Background()
 			call := managementHTTP(t, s)
-			future := time.Now().In(s.loc).AddDate(1, 0, 0).Format("2006-01-02")
-			next := time.Now().In(s.loc).AddDate(2, 0, 0).Format("2006-01-02")
+			future := testExpiryDay(time.Now().In(s.loc).AddDate(1, 0, 0))
+			next := testExpiryDay(time.Now().In(s.loc).AddDate(2, 0, 0))
 			row, e := s.Save(ctx, table, 0, map[string]any{"name": "cache.example", "expires_on": future})
 			if e != nil {
 				t.Fatal(e)

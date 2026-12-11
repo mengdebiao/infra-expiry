@@ -15,7 +15,7 @@ func TestDomainDetectionLifecycle(t *testing.T) {
 		current, detected    *string
 		fail                 bool
 		want, source, verify any
-	}{{"establish", nil, datePtr("2031-01-01"), false, "2031-01-01", "detected", "matched"}, {"matched", datePtr("2030-01-01"), datePtr("2030-01-01"), false, "2030-01-01", "manual", "matched"}, {"later", datePtr("2030-01-01"), datePtr("2031-01-01"), false, "2031-01-01", "detected", "matched"}, {"earlier", datePtr("2030-01-01"), datePtr("2029-01-01"), false, "2030-01-01", "manual", "conflict"}, {"failed", datePtr("2030-01-01"), nil, true, "2030-01-01", "manual", "pending"}, {"unknown result", nil, nil, false, nil, nil, "unknown"}, {"no new date", datePtr("2030-01-01"), nil, false, "2030-01-01", "manual", "pending"}} {
+	}{{"establish", nil, datePtr("2031-01-01T15:59:59.000000000Z"), false, "2031-01-01T15:59:59.000000000Z", "detected", "matched"}, {"matched", datePtr("2030-01-01T15:59:59.000000000Z"), datePtr("2030-01-01T15:59:59.000000000Z"), false, "2030-01-01T15:59:59.000000000Z", "manual", "matched"}, {"later", datePtr("2030-01-01T15:59:59.000000000Z"), datePtr("2031-01-01T15:59:59.000000000Z"), false, "2031-01-01T15:59:59.000000000Z", "detected", "matched"}, {"earlier", datePtr("2030-01-01T15:59:59.000000000Z"), datePtr("2029-01-01T15:59:59.000000000Z"), false, "2030-01-01T15:59:59.000000000Z", "manual", "conflict"}, {"failed", datePtr("2030-01-01T15:59:59.000000000Z"), nil, true, "2030-01-01T15:59:59.000000000Z", "manual", "pending"}, {"unknown result", nil, nil, false, nil, nil, "unknown"}, {"no new date", datePtr("2030-01-01T15:59:59.000000000Z"), nil, false, "2030-01-01T15:59:59.000000000Z", "manual", "pending"}} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, cfg := fixture(t)
 			loc, _ := time.LoadLocation("Asia/Shanghai")
@@ -63,8 +63,8 @@ func TestDomainReminderUsesCurrentDateAndInvalidatesOldDelivery(t *testing.T) {
 	ctx := context.Background()
 	loc, _ := time.LoadLocation("Asia/Shanghai")
 	a := assets.New(db, loc)
-	before := time.Now().In(loc).AddDate(0, 0, 2).Format("2006-01-02")
-	after := time.Now().In(loc).AddDate(1, 0, 0).Format("2006-01-02")
+	before := testExpiryDay(time.Now().In(loc).AddDate(0, 0, 2))
+	after := testExpiryDay(time.Now().In(loc).AddDate(1, 0, 0))
 	row, e := a.Save(ctx, "domains", 0, map[string]any{"name": "reminder.example", "expires_on": before})
 	if e != nil {
 		t.Fatal(e)

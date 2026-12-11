@@ -166,7 +166,7 @@ export interface Preferences {
   default_remind_days: number;
   check_interval_hours: number;
   reminder_time: string;
-  timezone?: string;
+  timezone: string;
 }
 export interface Notifications {
   enabled: boolean;

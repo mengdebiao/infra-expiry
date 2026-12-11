@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { api, ApiError } from '../api.ts';
 import { canRecordRenewal } from '../asset-management.ts';
-import { assetName } from '../forms.ts';
+import { assetName, expiryLabel, setDisplayTimezone } from '../forms.ts';
 import {
   businessToday,
   addRenewalYears,
@@ -23,6 +23,7 @@ import type {
 } from '../types.ts';
 import MoneyInput from './MoneyInput.vue';
 import CurrencySelect from './CurrencySelect.vue';
+import ExpiryTimeInput from './ExpiryTimeInput.vue';
 const props = withDefaults(
   defineProps<{
     resource: RenewalResource;
@@ -40,6 +41,7 @@ const saving = ref(false),
   today = ref(''),
   ready = ref(false),
   uncertain = ref(false);
+const previousInvalid = ref(false), expiryInvalid = ref(false);
 let submitted: RenewalCreate | undefined;
 let intent = renewalIntent(), generation = 0, timezone = '';
 const { changed, markClean } = useDirty(
@@ -63,6 +65,8 @@ async function initialize() {
   error.value = '';
   ready.value = false;
   uncertain.value = false;
+  previousInvalid.value = false;
+  expiryInvalid.value = false;
   submitted = undefined;
   intent = renewalIntent();
   draft.value = props.record
@@ -79,7 +83,8 @@ async function initialize() {
   try {
     const prefs = await api.preferences();
     if (token !== generation || !open.value) return;
-    timezone = prefs.timezone || 'UTC';
+    timezone = prefs.timezone;
+    setDisplayTimezone(timezone);
     today.value = businessToday(timezone);
     if (!props.record) draft.value.renewed_on = today.value;
     ready.value = true;
@@ -112,12 +117,13 @@ async function close() {
 function years(count: number) {
   try {
     draft.value.expires_on = addRenewalYears(draft.value.previous_expires_on!, count);
+    expiryInvalid.value = false;
   } catch (e) {
     error.value = readableError(e);
   }
 }
 async function save() {
-  if (saving.value || !ready.value || recordBlocked.value) return;
+  if (saving.value || !ready.value || recordBlocked.value || previousInvalid.value || expiryInvalid.value) return;
   saving.value = true;
   emit('busy', true);
   error.value = '';
@@ -182,7 +188,7 @@ async function save() {
         {{assetName(asset)}}
       </strong>
       <span>
-        当前到期：{{asset.expires_on || '未知'}}
+        当前到期：{{expiryLabel(asset.expires_on, '未知')}}
       </span>
       <a v-if="asset.effective_management_url" class="management-link" :href="asset.effective_management_url" target="_blank" rel="noopener noreferrer">{{mode === 'record' && !record ? '前往服务商续费' : '打开管理平台'}}</a>
     </div>
@@ -211,10 +217,9 @@ async function save() {
           </p>
         </el-form-item>
         <el-form-item label="前期到期日期">
-          <el-date-picker
+          <ExpiryTimeInput
             v-model="draft.previous_expires_on"
-            type="date"
-            value-format="YYYY-MM-DD"
+            v-model:invalid="previousInvalid"
             placeholder="未知可清空"
             clearable
           />
@@ -224,22 +229,21 @@ async function save() {
           required
           class="span-2"
         >
-          <el-date-picker
+          <ExpiryTimeInput
             v-model="draft.expires_on"
-            type="date"
-            value-format="YYYY-MM-DD"
+            v-model:invalid="expiryInvalid"
             placeholder="确认最终日期"
             clearable
           />
           <div class="renewal-shortcuts">
             <el-button
-              :disabled="saving || !ready || uncertain || !draft.previous_expires_on"
+              :disabled="saving || !ready || uncertain || previousInvalid || !draft.previous_expires_on"
               @click="years(1)"
             >
               原期限 +1 年
             </el-button>
             <el-button
-              :disabled="saving || !ready || uncertain || !draft.previous_expires_on"
+              :disabled="saving || !ready || uncertain || previousInvalid || !draft.previous_expires_on"
               @click="years(2)"
             >
               原期限 +2 年
@@ -290,7 +294,7 @@ async function save() {
       </el-button>
       <el-button
         type="primary"
-        :disabled="!ready || saving || recordBlocked"
+        :disabled="!ready || saving || recordBlocked || previousInvalid || expiryInvalid"
         :loading="saving"
         @click="save"
       >

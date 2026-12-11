@@ -188,7 +188,8 @@ func (d *Detector) Domain(ctx context.Context, input string) (DomainResult, erro
 		case "registration":
 			result.RegisteredOn = &date
 		case "expiration":
-			result.ExpiresOn = &date
+			instant := at.UTC().Format("2006-01-02T15:04:05.000000000Z")
+			result.ExpiresOn = &instant
 		}
 	}
 	return result, nil

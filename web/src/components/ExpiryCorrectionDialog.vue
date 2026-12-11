@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import { api } from '../api.ts';
-import { date, assetName } from '../forms.ts';
+import { instant, assetName, expiryLabel, setDisplayTimezone } from '../forms.ts';
+import ExpiryTimeInput from './ExpiryTimeInput.vue';
 import { readableError, useDirty } from '../state.ts';
 import type { Asset, RenewalResource, ExpiryCorrection } from '../types.ts';
 const props = defineProps<{ resource: RenewalResource; asset: Asset }>();
@@ -12,6 +13,8 @@ const draft = ref<ExpiryCorrection>({
   expires_on: '', expected_expires_on: null, source: 'manual', notes: '',
 });
 const saving = ref(false), error = ref('');
+const ready = ref(false), expiryInvalid = ref(false);
+let generation = 0;
 const canAdopt = computed(() =>
   props.resource === 'domains' &&
   !!props.asset.detected_expires_on &&
@@ -27,9 +30,24 @@ watch(open, (value) => {
       notes: '',
     };
     error.value = '';
+    expiryInvalid.value = false;
     markClean();
-  }
+    loadPreferences();
+  } else generation++;
 }, { immediate: true });
+async function loadPreferences() {
+  const token = ++generation;
+  ready.value = false;
+  error.value = '';
+  try {
+    const prefs = await api.preferences();
+    if (token !== generation || !open.value) return;
+    setDisplayTimezone(prefs.timezone);
+    ready.value = true;
+  } catch (e) {
+    if (token === generation && open.value) error.value = readableError(e);
+  }
+}
 async function close() {
   if (saving.value) return;
   if (changed.value) {
@@ -44,20 +62,22 @@ async function close() {
   open.value = false;
 }
 function adopt() {
+  if (saving.value || !ready.value) return;
   draft.value.expires_on = props.asset.detected_expires_on!;
+  expiryInvalid.value = false;
   draft.value.source = 'detected';
 }
 async function save() {
-  if (saving.value) return;
+  if (saving.value || !ready.value || expiryInvalid.value) return;
   saving.value = true;
   emit('busy', true);
   error.value = '';
   try {
-    const expires = date(draft.value.expires_on);
+    const expires = instant(draft.value.expires_on);
     if (!expires) throw new Error('请填写更正后的到期日期');
     if (draft.value.notes.length > 4000) throw new Error('备注最多4000字符');
     await ElMessageBox.confirm(
-      `确认将当前到期日期从 ${draft.value.expected_expires_on || '未知'} 更正为 ${expires}？这不会产生付款历史，可提前或延后日期。`,
+      `确认将当前到期时间从 ${expiryLabel(draft.value.expected_expires_on, '未知')} 更正为 ${expiryLabel(expires)}？这不会产生付款历史。`,
       '确认日期更正',
       { confirmButtonText: '确认更正', cancelButtonText: '继续核对', type: 'warning' },
     );
@@ -97,29 +117,28 @@ async function save() {
         {{assetName(asset)}}
       </strong>
       <span>
-        当前：{{asset.expires_on || '未知'}}
+        当前：{{expiryLabel(asset.expires_on, '未知')}}
       </span>
       <span v-if="resource==='domains'">
-        最近检测：{{asset.detected_expires_on || '未知'}}
+        最近检测：{{expiryLabel(asset.detected_expires_on, '未知')}}
       </span>
     </div>
     <el-form
       label-position="top"
-      :disabled="saving"
+      :disabled="saving || !ready"
       @submit.prevent="save"
     >
       <el-form-item label="更正后的到期日期" required>
-        <el-date-picker
+        <ExpiryTimeInput
           v-model="draft.expires_on"
-          type="date"
-          value-format="YYYY-MM-DD"
+          v-model:invalid="expiryInvalid"
           clearable
           @change="draft.source='manual'"
         />
       </el-form-item>
       <el-button
         v-if="canAdopt"
-        :disabled="saving"
+        :disabled="saving || !ready"
         @click="adopt"
       >
         采用最近检测日期
@@ -153,8 +172,15 @@ async function save() {
         取消
       </el-button>
       <el-button
-        type="primary"
+        v-if="!ready"
         :disabled="saving"
+        @click="loadPreferences"
+      >
+        重试加载偏好
+      </el-button>
+      <el-button
+        type="primary"
+        :disabled="saving || !ready || expiryInvalid"
         :loading="saving"
         @click="save"
       >

@@ -163,15 +163,13 @@ func (s *Service) Dashboard(ctx context.Context) (map[string]any, error) {
 		if x != y {
 			return x < y
 		}
-		if a["resource_type"] == "ssl_monitor" && b["resource_type"] == "ssl_monitor" {
-			av, aok := a["effective_expiry"].(string)
-			bv, bok := b["effective_expiry"].(string)
-			if aok && bok {
-				at, _ := time.Parse(time.RFC3339Nano, av)
-				bt, _ := time.Parse(time.RFC3339Nano, bv)
-				if !at.Equal(bt) {
-					return at.Before(bt)
-				}
+		av, aok := a["effective_expiry"].(string)
+		bv, bok := b["effective_expiry"].(string)
+		if aok && bok {
+			at, _ := time.Parse(time.RFC3339Nano, av)
+			bt, _ := time.Parse(time.RFC3339Nano, bv)
+			if !at.Equal(bt) {
+				return at.Before(bt)
 			}
 		}
 		return fmt.Sprint(a["resource_type"], a["id"]) < fmt.Sprint(b["resource_type"], b["id"])

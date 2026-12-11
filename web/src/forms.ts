@@ -5,6 +5,7 @@ import type {
   Configuration,
   Disk,
 } from './types.ts';
+import { getBusinessTimezone, setBusinessTimezone, localDateTime } from './business-time.ts';
 export const statuses = [
   { value: 'expired', label: '已过期' },
   { value: 'due_today', label: '今天到期' },
@@ -141,7 +142,7 @@ export function prepareAsset(kind: AssetKind, draft: AssetDraft) {
       provider: trim(draft.provider),
       management_url: managementURL(draft.management_url),
       registered_on: date(draft.registered_on),
-      expires_on: date(draft.expires_on),
+      expires_on: instant(draft.expires_on),
       renewal_price: money(draft.renewal_price),
       currency: validateCurrency(draft.currency),
       tags: draft.tags.map(trim).filter(Boolean),
@@ -212,7 +213,7 @@ export function prepareAsset(kind: AssetKind, draft: AssetDraft) {
     region: trim(draft.region),
     configuration,
     purchased_on: date(draft.purchased_on),
-    expires_on: date(draft.expires_on),
+    expires_on: instant(draft.expires_on),
     renewal_price: money(draft.renewal_price),
     currency,
     notes: trim(draft.notes),
@@ -224,8 +225,9 @@ export function assetName(asset: Asset) {
 export function effectiveDate(asset: Asset) {
   return asset.effective_not_after ?? asset.expires_on ?? null;
 }
-export function remainingLabel(days: number | null | undefined) {
+export function remainingLabel(days: number | null | undefined, status?: string) {
   if (days === null || days === undefined) return '日期未知';
+  if (days === 0 && status === 'expired') return '已过期';
   return days < 0
     ? `已过期 ${Math.abs(days)} 天`
     : days === 0
@@ -240,7 +242,7 @@ export function timestamp(value: string | null | undefined) {
     : new Intl.DateTimeFormat('zh-CN', {
         dateStyle: 'medium',
         timeStyle: 'short',
-        timeZone: displayTimezone,
+        timeZone: getBusinessTimezone(),
       }).format(d);
 }
 export function configurationSummary(c?: Configuration) {
@@ -260,11 +262,10 @@ export function configurationSummary(c?: Configuration) {
   return parts.join(' · ') || '配置待补充';
 }
 
-let displayTimezone = 'Asia/Shanghai';
 export function setDisplayTimezone(value: string) {
   try {
     new Intl.DateTimeFormat('zh-CN', { timeZone: value });
-    displayTimezone = value;
+    setBusinessTimezone(value);
   } catch {
     /* Keep the valid instance default. */
   }
@@ -370,19 +371,8 @@ export function expiryLabel(
   unknown = '日期未知',
 ) {
   if (!value) return unknown;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-    timeZone: displayTimezone,
-  }).format(date);
+  try { return localDateTime(value); }
+  catch { return value; }
 }
 
 export function validateCurrency(value: string) {

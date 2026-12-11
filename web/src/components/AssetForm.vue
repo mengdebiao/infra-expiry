@@ -14,6 +14,7 @@ import type { Asset, AssetDraft, AssetKind, Group, ProviderPreset } from '../typ
 import ConfigurationEditor from './ConfigurationEditor.vue';
 import MoneyInput from './MoneyInput.vue';
 import CurrencySelect from './CurrencySelect.vue';
+import ExpiryTimeInput from './ExpiryTimeInput.vue';
 import { regions } from '../presets.ts';
 const props = defineProps<{
   kind: AssetKind;
@@ -43,6 +44,7 @@ const draft = ref<AssetDraft>(blankAsset(props.kind)),
   saving = ref(false),
   error = ref(''),
   override = ref(false);
+const expiryInvalid = ref(false);
 const { changed, markClean } = useDirty(
   () => draft.value,
   () => open.value,
@@ -58,6 +60,7 @@ watch(open, (value) => {
       : blankAsset(props.kind);
     override.value = draft.value.remind_days !== null;
     error.value = '';
+    expiryInvalid.value = false;
     markClean();
     loadProviders();
   } else providerGeneration++;
@@ -81,7 +84,7 @@ async function close() {
   open.value = false;
 }
 async function save() {
-  if (saving.value) return;
+  if (saving.value || expiryInvalid.value) return;
   if (!props.optionsReady) {
     error.value = '分组与提醒偏好尚未加载，请重试后保存';
     return;
@@ -286,12 +289,11 @@ async function save() {
               type="datetime"
               value-format="YYYY-MM-DDTHH:mm:ssZ"
               placeholder="未知可留空"
-              clearable /><el-date-picker
+              clearable /><ExpiryTimeInput
               v-else
               v-model="draft.expires_on"
+              v-model:invalid="expiryInvalid"
               :disabled="saving || archived"
-              type="date"
-              value-format="YYYY-MM-DD"
               placeholder="未知可留空"
               clearable /></el-form-item
           ><template v-if="kind !== 'ssl-monitors'"
@@ -357,7 +359,7 @@ async function save() {
       ><el-button
         type="primary"
         :loading="saving"
-        :disabled="!optionsReady"
+        :disabled="!optionsReady || expiryInvalid"
         @click="save"
         >保存资产</el-button
       ></template

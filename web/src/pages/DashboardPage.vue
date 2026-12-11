@@ -221,7 +221,7 @@ onMounted(load);
               }}</small></span
             ><span class="attention-risk"
               ><StatusBadge :status="item.status" /><small>{{
-                remainingLabel(item.remaining_days)
+                remainingLabel(item.remaining_days, item.status)
               }}</small></span
             ><Icon class="row-arrow" name="arrow" :size="16" />
           </button>

@@ -27,21 +27,23 @@ func renewalTable(table string) (string, string) {
 var requestUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func normalizeRenewal(v map[string]any, creation bool) error {
-	for _, k := range []string{"expires_on", "renewed_on"} {
-		if k == "renewed_on" && !creation && v[k] == nil {
-			continue
-		}
-		d, ok := text(v[k])
+	expiry, err := normalizeExpiry(v["expires_on"])
+	if err != nil {
+		return err
+	}
+	v["expires_on"] = expiry
+	if creation || v["renewed_on"] != nil {
+		d, ok := text(v["renewed_on"])
 		if !ok || !validDate(d) {
-			return bad(k + " must be YYYY-MM-DD")
+			return bad("renewed_on must be YYYY-MM-DD")
 		}
-
 	}
 	if p := v["previous_expires_on"]; p != nil {
-		d, ok := text(p)
-		if !ok || !validDate(d) || v["expires_on"].(string) <= d {
+		d, err := normalizeExpiry(p)
+		if err != nil || expiry <= d {
 			return bad("Expiry must extend previous expiry")
 		}
+		v["previous_expires_on"] = d
 	}
 
 	if p := v["price"]; p != nil {
@@ -93,8 +95,14 @@ func (s *Service) validateRenewalState(v, asset map[string]any) error {
 	}
 	if d, ok := start.(string); ok {
 		for _, field := range []string{"renewed_on", "previous_expires_on", "expires_on"} {
-			if date, ok := v[field].(string); ok && date < d {
-				return bad(field + " must not precede asset start")
+			if date, ok := v[field].(string); ok {
+				if field != "renewed_on" {
+					at, _ := time.Parse(time.RFC3339Nano, date)
+					date = at.In(s.loc).Format("2006-01-02")
+				}
+				if date < d {
+					return bad(field + " must not precede asset start")
+				}
 			}
 		}
 	}
@@ -249,8 +257,8 @@ func (s *Service) CorrectExpiry(ctx context.Context, table string, id int64, inp
 			return nil, bad("Unknown correction field")
 		}
 	}
-	date, ok := text(input["expires_on"])
-	if !ok || !validDate(date) {
+	date, err := normalizeExpiry(input["expires_on"])
+	if err != nil {
 		return nil, bad("Invalid expires_on")
 	}
 	source, ok := text(input["source"])
@@ -261,10 +269,11 @@ func (s *Service) CorrectExpiry(ctx context.Context, table string, id int64, inp
 		return nil, bad("expected_expires_on is required")
 	}
 	if expected := input["expected_expires_on"]; expected != nil {
-		d, ok := text(expected)
-		if !ok || !validDate(d) {
+		d, err := normalizeExpiry(expected)
+		if err != nil {
 			return nil, bad("Invalid expected expiry")
 		}
+		input["expected_expires_on"] = d
 	}
 	if n := input["notes"]; n != nil {
 		d, ok := text(n)
@@ -298,8 +307,11 @@ func (s *Service) CorrectExpiry(ctx context.Context, table string, id int64, inp
 	if table == "domains" {
 		start = v["registered_on"]
 	}
-	if d, ok := start.(string); ok && date < d {
-		return nil, bad("Expiry must not precede asset start")
+	if d, ok := start.(string); ok {
+		at, _ := time.Parse(time.RFC3339Nano, date)
+		if at.In(s.loc).Format("2006-01-02") < d {
+			return nil, bad("Expiry must not precede asset start")
+		}
 	}
 	sets := "expires_on=?,updated_at=?"
 	args := []any{date, now()}

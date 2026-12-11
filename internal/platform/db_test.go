@@ -128,7 +128,7 @@ func TestSchemaTwoRenewalUpgradePreservesHistory(t *testing.T) {
 		t.Fatal(n, e)
 	}
 	var current, source string
-	for id, want := range map[int]string{1: "2031-01-01", 2: "2030-01-01", 3: "2030-01-01"} {
+	for id, want := range map[int]string{1: "2031-01-01T15:59:59.000000000Z", 2: "2030-01-01T15:59:59.000000000Z", 3: "2030-01-01T15:59:59.000000000Z"} {
 		if e = db.QueryRow("SELECT expires_on,expiry_source FROM domains WHERE id=?", id).Scan(&current, &source); e != nil || current != want {
 			t.Fatal(id, current, source, e)
 		}
@@ -136,7 +136,7 @@ func TestSchemaTwoRenewalUpgradePreservesHistory(t *testing.T) {
 	if e = integrity(ctx, db); e != nil {
 		t.Fatal(e)
 	}
-	files, _ := filepath.Glob(filepath.Join(cfg.DataDir, "backups", "schema-000002-to-000007-*.sqlite"))
+	files, _ := filepath.Glob(filepath.Join(cfg.DataDir, "backups", "schema-000002-to-000008-*.sqlite"))
 	if len(files) != 1 {
 		t.Fatal(files)
 	}

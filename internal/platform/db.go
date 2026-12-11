@@ -27,7 +27,7 @@ func openWithMigrations(ctx context.Context, cfg Config, files fs.FS) (*sql.DB, 
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = migrate(ctx, db, cfg.DataDir, files); err != nil {
+	if err = migrate(ctx, db, cfg, files); err != nil {
 		closeDB()
 		return nil, nil, err
 	}

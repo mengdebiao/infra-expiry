@@ -42,7 +42,7 @@ async function manage(action: ManagementAction) {
   try {
     const effect = action === 'retire' && !asset.value.expires_on
       ? '停止提醒，保留在当前列表。到期日未知，需要手动归档。'
-      : action === 'retire' && (asset.value.remaining_days ?? 0) < 0
+      : action === 'retire' && asset.value.status === 'expired'
         ? '登记的到期日已过，将立即归档并停止提醒与检测。'
         : managementConfirmations[action];
     const message = h('div', { class: 'management-confirmation' }, [
@@ -131,12 +131,12 @@ onBeforeUnmount(() => {
       </div>
       <a v-if="kind !== 'ssl-monitors' && asset.effective_management_url" class="management-link" :href="asset.effective_management_url" target="_blank" rel="noopener noreferrer">打开管理平台</a>
       <el-alert v-if="managementError" :title="managementError" type="error" :closable="false" show-icon/>
-      <p v-if="kind !== 'ssl-monitors' && asset.management_status !== 'active'" class="field-note">{{asset.management_status === 'archived' ? '已归档，提醒与检测已停止；资料与历史仍保留。' : '不再续费，提醒已停止；登记到期日过去后自动归档。'}}</p>
+      <p v-if="kind !== 'ssl-monitors' && asset.management_status !== 'active'" class="field-note">{{asset.management_status === 'archived' ? '已归档，提醒与检测已停止；资料与历史仍保留。' : '不再续费，提醒已停止；到期后自动归档。'}}</p>
       <div class="detail-expiry">
         <span>当前用于计算的到期日期</span
         ><strong>{{ expiryLabel(effectiveDate(asset)) }}</strong>
         <p>
-          {{ remainingLabel(asset.remaining_days) }}
+          {{ remainingLabel(asset.remaining_days, asset.status) }}
           <span v-if="kind === 'ssl-monitors'"
             >·
             {{ asset.expiry_mode === 'manual' ? '手工填写' : '自动检测' }}</span
@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
           <dd>
             {{
               kind === 'domains'
-                ? asset.expires_on || '未知'
+                ? expiryLabel(asset.expires_on, '未知')
                 : expiryLabel(asset.not_after, '未知')
             }}
           </dd>
@@ -231,7 +231,7 @@ onBeforeUnmount(() => {
           <dd>
             {{
               kind === 'domains'
-                ? asset.detected_expires_on || '未知'
+                ? expiryLabel(asset.detected_expires_on, '未知')
                 : expiryLabel(asset.detected_not_after, '未知')
             }}
           </dd>

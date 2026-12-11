@@ -62,6 +62,20 @@ test('the server editor uses searchable currency and editable provider choices',
     assert.match(formItem('服务商').textContent!, /私人机房/);
   } finally { await editor.close(); }
 });
+test('selecting an expiry day defaults to the business day at 23:59:59', async () => {
+  const editor = await assetEditor();
+  try {
+    const input = formItem('当前到期日期').querySelector<HTMLInputElement>('input')!;
+    input.click(); await settle();
+    const header = dom.window.document.querySelector('.el-date-picker__time-header');
+    assert.ok(header, 'expiry must offer time editing as well as the calendar');
+    const day = dom.window.document.querySelector<HTMLElement>('.el-date-table td.available:not(.prev-month):not(.next-month)');
+    assert.ok(day); day.click(); await settle();
+    const confirm = Array.from(dom.window.document.querySelectorAll<HTMLButtonElement>('.el-picker-panel__footer button')).find(button => /^(确定|OK|Confirm)$/.test(button.textContent?.trim() || ''));
+    assert.ok(confirm); confirm.click(); await settle();
+    assert.match(input.value, /23:59:59$/);
+  } finally { await editor.close(); }
+});
 test('configuration offers preset CPU counts while allowing valid custom counts', async () => {
   const editor = await assetEditor();
   try {
@@ -683,16 +697,21 @@ async function renewalEditor(
     record?: any;
     failure?: 'network' | 'validation' | 'malformed200' | 'malformed201';
     retryFailures?: Array<number | 'network'>;
+    timezone?: string;
+    holdPreferences?: boolean;
   } = {},
 ) {
   const Vue = await import('vue');
   const Dialog = await loadComponent('RenewalDialog');
   const open = Vue.ref(false), requests: any[] = [];
   let saved = 0, hold = false, release!: () => void;
+  let releasePreferences: (() => void) | undefined;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    if (String(url).endsWith('/settings/preferences'))
-      return new Response(JSON.stringify({ data: { timezone: 'Asia/Shanghai' } }));
+    if (String(url).endsWith('/settings/preferences')) {
+      if (options.holdPreferences) await new Promise<void>(resolve => releasePreferences = resolve);
+      return new Response(JSON.stringify({ data: { timezone: options.timezone || 'Asia/Shanghai' } }));
+    }
     const body = JSON.parse(String(init?.body));
     requests.push({ url, method: init?.method, body });
     if (hold) await new Promise<void>(resolve => release = resolve);
@@ -709,7 +728,7 @@ async function renewalEditor(
       }), { status: retryFailure });
     return new Response(JSON.stringify({ data: { id: 9, ...body } }));
   };
-  const asset = { id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '续费资产', expires_on: '2028-02-29', renewal_price: '89.90', currency: 'CNY' };
+  const asset = { id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '续费资产', expires_on: '2028-02-29T15:59:59.000Z', renewal_price: '89.90', currency: 'CNY' };
   const app = Vue.createApp({ render: () => Vue.h(Dialog, {
     modelValue: open.value,
     'onUpdate:modelValue': (value: boolean) => open.value = value,
@@ -721,11 +740,13 @@ async function renewalEditor(
   await settle();
   return {
     requests, open,
+    releasePreferences() { releasePreferences?.(); },
     get saved() { return saved; },
     hold() { hold = true; },
     release() { hold = false; release?.(); },
     async close() {
       hold = false;
+      releasePreferences?.();
       release?.();
       await settle();
       app.unmount();
@@ -734,11 +755,43 @@ async function renewalEditor(
     },
   };
 }
+test('late business timezone preferences refresh an already mounted expiry input', async () => {
+  const editor = await renewalEditor('servers', { timezone: 'UTC', holdPreferences: true });
+  try {
+    assert.equal(buttonNamed('保存续费').disabled, true);
+    editor.releasePreferences(); await settle();
+    const input = formItem('前期到期日期').querySelector<HTMLInputElement>('input')!;
+    assert.equal(input.value, '2028-02-29 15:59:59');
+    buttonNamed('原期限 +1 年').click(); await settle();
+    buttonNamed('保存续费').click(); await settle();
+    assert.equal(editor.requests[0].body.previous_expires_on, '2028-02-29T15:59:59.000Z');
+    assert.equal(editor.requests[0].body.expires_on, '2029-02-28T15:59:59.000Z');
+  } finally { await editor.close(); }
+});
+test('a nonexistent business time prevents renewal submission until corrected', async () => {
+  const record = { id: 8, renewed_on: null, previous_expires_on: null,
+    expires_on: '2026-03-08T06:59:59.000000000Z', price: null, currency: 'CNY', notes: '' };
+  const editor = await renewalEditor('servers', { timezone: 'America/New_York', record });
+  try {
+    const input = formItem('新到期日期').querySelector<HTMLInputElement>('input')!;
+    await enter(input, '2026-03-08 02:30:00');
+    input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); await settle();
+    assert.match(formItem('新到期日期').textContent!, /不存在/);
+    assert.equal(buttonNamed('保存续费').disabled, true);
+    buttonNamed('保存续费').click(); await settle();
+    assert.equal(editor.requests.length, 0);
+    await enter(input, '2026-03-08 03:30:00');
+    input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); await settle();
+    assert.equal(buttonNamed('保存续费').disabled, false);
+    buttonNamed('保存续费').click(); await settle();
+    assert.equal(editor.requests[0].body.expires_on, '2026-03-08T07:30:00.000Z');
+  } finally { await editor.close(); }
+});
 test('both actual renewal dialogs preserve unknown payment and clamp old leap-day expiry',async()=>{
  for(const resource of ['domains','servers'] as const){const editor=await renewalEditor(resource);try{
   assert.equal(formItem('本次实付金额').querySelector<HTMLInputElement>('input')!.value,'');assert.match(formItem('本次实付金额').textContent!,/89.90 CNY/);
-  buttonNamed('原期限 +1 年').click();await settle();assert.equal(formItem('新到期日期').querySelector<HTMLInputElement>('input')!.value,'2029-02-28');
-  buttonNamed('保存续费').click();await settle();assert.equal(editor.requests[0].url,`/api/v1/${resource}/1/renewals`);assert.equal(editor.requests[0].body.price,null);assert.equal(editor.requests[0].body.mode,'record');assert.equal(editor.requests[0].body.previous_expires_on,'2028-02-29');assert.equal(editor.saved,1);
+  buttonNamed('原期限 +1 年').click();await settle();assert.equal(formItem('新到期日期').querySelector<HTMLInputElement>('input')!.value,'2029-02-28 23:59:59');
+  buttonNamed('保存续费').click();await settle();assert.equal(editor.requests[0].url,`/api/v1/${resource}/1/renewals`);assert.equal(editor.requests[0].body.price,null);assert.equal(editor.requests[0].body.mode,'record');assert.equal(editor.requests[0].body.previous_expires_on,'2028-02-29T15:59:59.000Z');assert.equal(editor.saved,1);
  }finally{await editor.close();}}
 });
 test('uncertain create locks submitted draft and retries exact UUID and body',async()=>{
@@ -750,7 +803,7 @@ test('uncertain create locks submitted draft and retries exact UUID and body',as
  }finally{await editor.close();}
 });
 test('history edit failure retains draft and excludes mode and key from PATCH',async()=>{
- const record={id:8,renewed_on:null,previous_expires_on:null,expires_on:'2027-01-01',price:null,currency:'CNY',notes:'old'};
+ const record={id:8,renewed_on:null,previous_expires_on:null,expires_on:'2027-01-01T15:59:59.000Z',price:null,currency:'CNY',notes:'old'};
  const editor=await renewalEditor('servers',{record,failure:'validation'});try{
   const notes=formItem('备注').querySelector<HTMLTextAreaElement>('textarea')!;notes.value='保留编辑草稿';notes.dispatchEvent(new dom.window.Event('input',{bubbles:true}));await settle();buttonNamed('保存续费').click();await settle();
   assert.equal(editor.open.value,true);assert.equal(notes.value,'保留编辑草稿');assert.equal(notes.disabled,false);assert.equal(editor.requests[0].method,'PATCH');assert.equal(editor.requests[0].body.renewed_on,null);assert.equal('mode' in editor.requests[0].body,false);assert.equal('request_key' in editor.requests[0].body,false);
@@ -759,19 +812,86 @@ test('history edit failure retains draft and excludes mode and key from PATCH',a
 });
 test('actual renewal history paginates and reloads after edit and deletion',async()=>{
  const Vue = await import('vue');const History=await loadComponent('RenewalHistory');const originalFetch=globalThis.fetch;const requests:string[]=[];let count=11,changed=0;
- globalThis.fetch=async(url,init)=>{const path=String(url),method=init?.method || 'GET';requests.push(`${method} ${path}`);if(path.endsWith('/settings/preferences'))return new Response(JSON.stringify({data:{timezone:'Asia/Shanghai'}}));if(method==='DELETE'){count--;return new Response(JSON.stringify({data:{ok:true}}));}if(method==='PATCH')return new Response(JSON.stringify({data:{}}));const page=new URL(path,'http://local').searchParams.get('page');return new Response(JSON.stringify({data:{list:[{id:page==='2'?11:1,renewed_on:'2026-01-01',previous_expires_on:null,expires_on:'2027-01-01',price:null,currency:'CNY',notes:'历史备注',created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z'}],total:count,page:Number(page),size:10}}));};
- const app=Vue.createApp({render:()=>Vue.h(History,{resource:'domains',asset:{id:1,expires_on:'2030-01-01'},onChanged:()=>changed++})});
+ globalThis.fetch=async(url,init)=>{const path=String(url),method=init?.method || 'GET';requests.push(`${method} ${path}`);if(path.endsWith('/settings/preferences'))return new Response(JSON.stringify({data:{timezone:'Asia/Shanghai'}}));if(method==='DELETE'){count--;return new Response(JSON.stringify({data:{ok:true}}));}if(method==='PATCH')return new Response(JSON.stringify({data:{}}));const page=new URL(path,'http://local').searchParams.get('page');return new Response(JSON.stringify({data:{list:[{id:page==='2'?11:1,renewed_on:'2026-01-01',previous_expires_on:null,expires_on:'2027-01-01T15:59:59.000Z',price:null,currency:'CNY',notes:'历史备注',created_at:'2026-01-01T00:00:00Z',updated_at:'2026-01-01T00:00:00Z'}],total:count,page:Number(page),size:10}}));};
+ const app=Vue.createApp({render:()=>Vue.h(History,{resource:'domains',asset:{id:1,expires_on:'2030-01-01T15:59:59.000Z'},onChanged:()=>changed++})});
  try{await mountApp(app);await settle();assert.match(dom.window.document.querySelector('.renewal-record')!.textContent!,/实付：未知/);dom.window.document.querySelector<HTMLButtonElement>('.btn-next')!.click();await settle();assert.ok(requests.at(-1)?.includes('page=2'));
  buttonNamed('更正历史').click();await settle();await settle();buttonNamed('保存续费').click();await settle();assert.ok(requests.some(r=>r==='PATCH /api/v1/domains/1/renewals/11'));assert.equal(changed,1);assert.ok(requests.at(-1)?.includes('page=2'));
  buttonNamed('删除').click();await settle();assert.match(dom.window.document.querySelector('.el-message-box')!.textContent!,/不改变当前到期日期/);const confirm=dom.window.document.querySelector<HTMLButtonElement>('.el-message-box__btns .el-button--primary')!;confirm.click();await settle();assert.ok(requests.includes('DELETE /api/v1/domains/1/renewals/11'));assert.equal(changed,2);
  }finally{app.unmount();globalThis.fetch=originalFetch;await settle();}
 });
+test('expiry correction waits for business timezone and blocks nonexistent local times', async () => {
+ const Vue = await import('vue'); const Dialog = await loadComponent('ExpiryCorrectionDialog');
+ const open = Vue.ref(false), originalFetch = globalThis.fetch, requests: any[] = [];
+ let release!: () => void;
+ globalThis.fetch = async (url, init) => {
+   if (String(url).endsWith('/settings/preferences')) {
+     await new Promise<void>(resolve => release = resolve);
+     return new Response(JSON.stringify({ data: { timezone: 'America/New_York' } }));
+   }
+   requests.push({ url, body: JSON.parse(String(init?.body)) });
+   return new Response(JSON.stringify({ data: {} }));
+ };
+ const asset = { id: 1, name: 'example.com', expires_on: '2026-03-08T06:59:59.000000000Z',
+   detected_expires_on: '2026-03-08T07:30:00.123456789Z', last_check_status: 'succeeded' };
+ const app = Vue.createApp({ render: () => Vue.h(Dialog, { modelValue: open.value,
+   'onUpdate:modelValue': (v: boolean) => open.value = v, resource: 'domains', asset }) });
+ try {
+   await mountApp(app); open.value = true; await settle();
+   assert.equal(buttonNamed('确认日期更正').disabled, true);
+   release(); await settle();
+   const input = formItem('更正后的到期日期').querySelector<HTMLInputElement>('input')!;
+   assert.equal(input.value, '2026-03-08 01:59:59');
+   await enter(input, '2026-03-08 02:30:00');
+   input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); await settle();
+   assert.match(formItem('更正后的到期日期').textContent!, /不存在/);
+   assert.equal(buttonNamed('确认日期更正').disabled, true);
+   buttonNamed('确认日期更正').click(); await settle();
+   assert.equal(dom.window.document.querySelector('.el-message-box'), null);
+   assert.equal(requests.length, 0);
+   buttonNamed('采用最近检测日期').click(); await settle();
+   assert.equal(buttonNamed('确认日期更正').disabled, false);
+   buttonNamed('确认日期更正').click(); await settle();
+   buttonNamed('确认更正').click(); await settle();
+   assert.equal(requests[0].body.expires_on, '2026-03-08T07:30:00.123456789Z');
+ } finally { release?.(); app.unmount(); globalThis.fetch = originalFetch; await settle(); }
+});
+test('adopting the same deadline or reopening clears a rejected expiry edit', async () => {
+ const Vue = await import('vue'); const Dialog = await loadComponent('ExpiryCorrectionDialog');
+ const open = Vue.ref(false), originalFetch = globalThis.fetch;
+ globalThis.fetch = async (url) => {
+   assert.ok(String(url).endsWith('/settings/preferences'));
+   return new Response(JSON.stringify({ data: { timezone: 'America/New_York' } }));
+ };
+ const asset = { id: 1, name: 'example.com', expires_on: '2026-03-08T06:59:59.000000000Z',
+   detected_expires_on: '2026-03-08T06:59:59.000000000Z', last_check_status: 'succeeded' };
+ const app = Vue.createApp({ render: () => Vue.h(Dialog, { modelValue: open.value,
+   'onUpdate:modelValue': (v: boolean) => open.value = v, resource: 'domains', asset }) });
+ try {
+   await mountApp(app); open.value = true; await settle();
+   for (const action of ['adopt', 'reopen']) {
+     const input = formItem('更正后的到期日期').querySelector<HTMLInputElement>('input')!;
+     await enter(input, '2026-03-08 02:30:00');
+     input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true })); await settle();
+     assert.equal(buttonNamed('确认日期更正').disabled, true);
+     if (action === 'adopt') { buttonNamed('采用最近检测日期').click(); await settle(); }
+     else {
+       buttonNamed('取消').click(); await settle();
+       if (dom.window.document.querySelector('.el-message-box')) { buttonNamed('放弃修改').click(); await settle(); }
+       assert.equal(open.value, false);
+       open.value = true; await settle();
+     }
+     assert.equal(formItem('更正后的到期日期').querySelector('[role="alert"]'), null, action);
+     assert.equal(formItem('更正后的到期日期').querySelector<HTMLInputElement>('input')!.value, '2026-03-08 01:59:59');
+     assert.equal(buttonNamed('确认日期更正').disabled, false);
+   }
+ } finally { app.unmount(); globalThis.fetch = originalFetch; await settle(); }
+});
 test('expiry correction adopts detected date only after explicit confirmation',async()=>{
  const Vue = await import('vue');const Dialog=await loadComponent('ExpiryCorrectionDialog');const open=Vue.ref(false);const originalFetch=globalThis.fetch;const requests:any[]=[];let saved=0;
- globalThis.fetch=async(url,init)=>{requests.push({url,body:JSON.parse(String(init?.body))});return new Response(JSON.stringify({data:{}}));};
- const asset={id:1,name:'example.com',expires_on:'2030-01-01',detected_expires_on:'2029-01-01',last_check_status:'succeeded'};
+ globalThis.fetch=async(url,init)=>{if(String(url).endsWith('/settings/preferences'))return new Response(JSON.stringify({data:{timezone:'Asia/Shanghai'}}));requests.push({url,body:JSON.parse(String(init?.body))});return new Response(JSON.stringify({data:{}}));};
+ const asset={id:1,name:'example.com',expires_on:'2030-01-01T15:59:59.000Z',detected_expires_on:'2029-01-01T15:59:59.000Z',last_check_status:'succeeded'};
  const app=Vue.createApp({render:()=>Vue.h(Dialog,{modelValue:open.value,'onUpdate:modelValue':(v:boolean)=>open.value=v,resource:'domains',asset,onSaved:()=>saved++})});
- try{await mountApp(app);open.value=true;await settle();buttonNamed('采用最近检测日期').click();await settle();buttonNamed('确认日期更正').click();await settle();assert.equal(requests.length,0);assert.match(dom.window.document.querySelector('.el-message-box')!.textContent!,/2030-01-01.*2029-01-01/);assert.equal(formItem('更正后的到期日期').querySelector<HTMLInputElement>('input')!.disabled,true);buttonNamed('确认更正').click();await settle();assert.deepEqual(requests[0],{url:'/api/v1/domains/1/expiry-correction',body:{expires_on:'2029-01-01',expected_expires_on:'2030-01-01',source:'detected',notes:''}});assert.equal(saved,1);
+ try{await mountApp(app);open.value=true;await settle();buttonNamed('采用最近检测日期').click();await settle();buttonNamed('确认日期更正').click();await settle();assert.equal(requests.length,0);assert.match(dom.window.document.querySelector('.el-message-box')!.textContent!,/2030-01-01.*2029-01-01/);assert.equal(formItem('更正后的到期日期').querySelector<HTMLInputElement>('input')!.disabled,true);buttonNamed('确认更正').click();await settle();assert.deepEqual(requests[0],{url:'/api/v1/domains/1/expiry-correction',body:{expires_on:'2029-01-01T15:59:59.000Z',expected_expires_on:'2030-01-01T15:59:59.000Z',source:'detected',notes:''}});assert.equal(saved,1);
  }finally{app.unmount();globalThis.fetch=originalFetch;await settle();}
 });
 test('renewal notes clear and unknown previous expiry disables year shortcuts',async()=>{
@@ -782,17 +902,17 @@ test('renewal notes clear and unknown previous expiry disables year shortcuts',a
 });
 test('domain and server desktop/mobile list and detail entries refresh current expiry and history',async()=>{
  for(const resource of ['domains','servers']){
-  const assets=[{id:1,provider:'',management_url:'',effective_management_url:'',management_status:'active',name:'统一续费入口',group_id:null,expires_on:'2028-02-29',renewal_price:null,currency:'CNY',status:'normal',remaining_days:30,reminder_enabled:true,remind_days:null,effective_remind_days:30,expiry_source:'manual',expiry_verification:'pending'}];
+  const assets=[{id:1,provider:'',management_url:'',effective_management_url:'',management_status:'active',name:'统一续费入口',group_id:null,expires_on:'2028-02-29T15:59:59.000Z',renewal_price:null,currency:'CNY',status:'normal',remaining_days:30,reminder_enabled:true,remind_days:null,effective_remind_days:30,expiry_source:'manual',expiry_verification:'pending'}];
   const shell=await mountShell(`/${resource}`,{assets});
   try{await settle();const renew=Array.from(dom.window.document.querySelectorAll<HTMLButtonElement>('.row-actions button')).find(b=>b.textContent?.trim()==='续费');assert.ok(renew);assert.ok(Array.from(dom.window.document.querySelectorAll<HTMLButtonElement>('.mobile-card-actions button')).some(b=>b.textContent?.trim()==='续费'));
    dom.window.document.querySelector<HTMLButtonElement>('.el-table .table-name')!.click();await settle();assert.ok(buttonNamed('记录续费'));const before=shell.requests.filter(r=>r.includes('/renewals?page=')).length;
    buttonNamed('记录续费').click();await settle();await settle();buttonNamed('原期限 +1 年').click();await settle();buttonNamed('保存续费').click();await settle();await settle();
-   assert.equal(assets[0].expires_on,'2029-02-28');assert.match(dom.window.document.querySelector('.detail-expiry')!.textContent!,/2029-02-28/);assert.ok(shell.requests.filter(r=>r.includes('/renewals?page=')).length>before);assert.ok(shell.requests.filter(r=>r.startsWith(`GET /api/v1/${resource}?`)).length>1);
+   assert.equal(assets[0].expires_on,'2029-02-28T15:59:59.000Z');assert.match(dom.window.document.querySelector('.detail-expiry')!.textContent!,/2029-02-28/);assert.ok(shell.requests.filter(r=>r.includes('/renewals?page=')).length>before);assert.ok(shell.requests.filter(r=>r.startsWith(`GET /api/v1/${resource}?`)).length>1);
   }finally{await shell.close();}
  }
 });
 test('leaving the actual renewal draft can be cancelled without losing notes', async () => {
-  const assets = [{ id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '草稿资产', group_id: null, expires_on: '2028-01-01', status: 'normal', remaining_days: 30, reminder_enabled: true, remind_days: null, effective_remind_days: 30 }];
+  const assets = [{ id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '草稿资产', group_id: null, expires_on: '2028-01-01T15:59:59.000Z', status: 'normal', remaining_days: 30, reminder_enabled: true, remind_days: null, effective_remind_days: 30 }];
   const shell = await mountShell('/domains', { assets });
   try {
     await settle();
@@ -946,7 +1066,7 @@ test('definitive create validation failure keeps the draft editable', async () =
 });
 test('unresolved renewal route and drawer discard explain losing the original retry', async () => {
   for (const boundary of ['route', 'drawer']) {
-    const assets = [{ id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '未确认登记', group_id: null, expires_on: '2028-01-01', status: 'normal', remaining_days: 30, reminder_enabled: true, remind_days: null, effective_remind_days: 30 }];
+    const assets = [{ id: 1, provider:'',management_url:'',effective_management_url:'',management_status:'active', name: '未确认登记', group_id: null, expires_on: '2028-01-01T15:59:59.000Z', status: 'normal', remaining_days: 30, reminder_enabled: true, remind_days: null, effective_remind_days: 30 }];
     const shell = await mountShell('/domains', { assets, unreadableCreate: true });
     try {
       await settle();

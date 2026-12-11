@@ -10,10 +10,10 @@ import (
 )
 
 type reminder struct {
-	typ          string
-	id           int64
-	name, expiry string
-	days         int
+	typ                    string
+	id                     int64
+	name, provider, expiry string
+	days                   int
 }
 
 func reminderRows(ctx context.Context, tx *sql.Tx, now time.Time, loc *time.Location) ([]reminder, error) {
@@ -23,18 +23,19 @@ func reminderRows(ctx context.Context, tx *sql.Tx, now time.Time, loc *time.Loca
 	}
 	items := []reminder{}
 	for _, table := range []string{"domains", "ssl_monitors", "servers"} {
-		name, expiry := "name", "expires_on"
+		name, expiry, provider := "name", "expires_on", "provider"
 		if table == "ssl_monitors" {
 			name = "CASE WHEN alias='' THEN host ELSE alias END"
 			expiry = "CASE WHEN expiry_mode='manual' THEN not_after ELSE detected_not_after END"
+			provider = "''"
 		}
 		eligible := ""
 		args := []any{days}
 		if table != "ssl_monitors" {
 			eligible = " AND " + assetmanagement.SQL("management_status", "expires_on", "?") + "='active'"
-			args = append(args, now.In(loc).Format("2006-01-02"))
+			args = append(args, stamp(now))
 		}
-		rows, e := tx.QueryContext(ctx, "SELECT id,"+name+","+expiry+",coalesce(remind_days,?) FROM "+table+" WHERE reminder_enabled=1"+eligible, args...)
+		rows, e := tx.QueryContext(ctx, "SELECT id,"+name+","+provider+","+expiry+",coalesce(remind_days,?) FROM "+table+" WHERE reminder_enabled=1"+eligible, args...)
 		if e != nil {
 			return nil, e
 		}
@@ -42,7 +43,7 @@ func reminderRows(ctx context.Context, tx *sql.Tx, now time.Time, loc *time.Loca
 			var r reminder
 			var date sql.NullString
 			r.typ = table
-			if e = rows.Scan(&r.id, &r.name, &date, &r.days); e != nil {
+			if e = rows.Scan(&r.id, &r.name, &r.provider, &date, &r.days); e != nil {
 				rows.Close()
 				return nil, e
 			}
@@ -50,7 +51,7 @@ func reminderRows(ctx context.Context, tx *sql.Tx, now time.Time, loc *time.Loca
 				continue
 			}
 			r.expiry = date.String
-			if remaining, ok := remainingDays(r.typ, r.expiry, now, loc); ok && remaining <= r.days {
+			if remaining, ok := remainingDays(r.expiry, now, loc); ok && remaining <= r.days {
 				items = append(items, r)
 			}
 		}
@@ -62,15 +63,11 @@ func reminderRows(ctx context.Context, tx *sql.Tx, now time.Time, loc *time.Loca
 	}
 	return items, nil
 }
-func remainingDays(typ, date string, now time.Time, loc *time.Location) (int, bool) {
+func remainingDays(date string, now time.Time, loc *time.Location) (int, bool) {
 	var expiry time.Time
 	var e error
-	if typ == "ssl_monitors" {
-		expiry, e = time.Parse(time.RFC3339Nano, date)
-		expiry = expiry.In(loc)
-	} else {
-		expiry, e = time.ParseInLocation("2006-01-02", date, loc)
-	}
+	expiry, e = time.Parse(time.RFC3339Nano, date)
+	expiry = expiry.In(loc)
 	if e != nil {
 		return 0, false
 	}
@@ -112,9 +109,19 @@ func (s *Service) queueReminders(ctx context.Context, now time.Time) error {
 		if exists > 0 {
 			continue
 		}
-		remaining, _ := remainingDays(r.typ, r.expiry, now, s.loc)
+		remaining, _ := remainingDays(r.expiry, now, s.loc)
 		label := map[string]string{"domains": "域名", "ssl_monitors": "SSL 证书", "servers": "服务器"}[r.typ]
-		body := fmt.Sprintf("%s：%s\n到期：%s\n剩余：%d 天", label, r.name, r.expiry, remaining)
+		name := r.name
+		if provider := strings.TrimSpace(r.provider); provider != "" {
+			name = provider + "-" + name
+		}
+		expiry := r.expiry
+		date, e := time.Parse(time.RFC3339Nano, r.expiry)
+		if e != nil {
+			return e
+		}
+		expiry = date.In(s.loc).Format("2006-01-02 15:04:05")
+		body := fmt.Sprintf("%s：%s\n到期：%s\n剩余：%d 天", label, name, expiry, remaining)
 		res, e := tx.ExecContext(ctx, "INSERT INTO notification_deliveries(resource_type,resource_id,expiry_version,business_day,title,body,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", r.typ, r.id, r.expiry, day, "资产到期提醒", body, stamp(now), stamp(now))
 		if e != nil {
 			return e
@@ -149,7 +156,7 @@ func (s *Service) reminderStillValid(ctx context.Context, typ string, id *int64,
 		date = "CASE WHEN expiry_mode='manual' THEN not_after ELSE detected_not_after END"
 	} else {
 		eligible = " AND " + assetmanagement.SQL("management_status", "expires_on", "?") + "='active'"
-		args = append(args, at.In(s.loc).Format("2006-01-02"))
+		args = append(args, stamp(at))
 	}
 	var r reminder
 	var current sql.NullString
@@ -160,7 +167,7 @@ func (s *Service) reminderStillValid(ctx context.Context, typ string, id *int64,
 	if e != nil {
 		return false, e
 	}
-	remaining, known := remainingDays(typ, current.String, at, s.loc)
+	remaining, known := remainingDays(current.String, at, s.loc)
 	return current.Valid && current.String == expiry && known && remaining <= r.days, tx.Commit()
 }
 func nextReminder(now time.Time, loc *time.Location, clock string) time.Time {
@@ -241,7 +248,7 @@ func (s *Service) queuePeriodic(ctx context.Context, now time.Time, hours int) e
 		eligible := ""
 		if table == "domains" {
 			eligible = " AND " + assetmanagement.SQL("a.management_status", "a.expires_on", "?") + "!='archived'"
-			args = append(args, now.In(s.loc).Format("2006-01-02"))
+			args = append(args, stamp(now))
 		}
 		args = append(args, min(100, free))
 		q := "SELECT a.id,a.updated_at,a.last_checked_at FROM " + table + " a WHERE a.auto_check=1 AND (a.last_checked_at IS NULL OR julianday(a.last_checked_at) IS NULL OR julianday(a.last_checked_at)<=julianday(?)) AND NOT EXISTS(SELECT 1 FROM jobs j WHERE j.kind=? AND j.resource_id=a.id AND j.resource_version=a.updated_at AND j.state IN('pending','running'))" + eligible + " ORDER BY coalesce(a.last_checked_at,''),a.id LIMIT ?"

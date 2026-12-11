@@ -182,7 +182,7 @@ test('queues real checks and uses renewal, cancel, retry and toolbox contract', 
     await client.check('ssl-monitors', [9]);
     await client.renew('servers', 3, {
       request_key:'11111111-1111-4111-8111-111111111111',mode:'record',renewed_on:'2026-01-01',previous_expires_on:null,notes:'',
-      expires_on: '2028-01-01',
+      expires_on: '2028-01-01T15:59:59.000Z',
       price: '0.10',
       currency: 'USD',
     });
@@ -316,7 +316,7 @@ test('invalid decimal, calendar dates and port are rejected before request', () 
       prepareAsset('servers', {
         ...blankAsset('servers'),
         name: 'a',
-        expires_on: '2027-02-30',
+        expires_on: '2027-02-30T15:59:59.000Z',
       }),
     /日期/,
   );
@@ -378,7 +378,7 @@ test('server renewal history consumes the paginated native response', async () =
       body: {
         data: {
           list: [
-            { id: 8, price: '0.10', currency: 'USD', expires_on: '2029-01-01' },
+            { id: 8, price: '0.10', currency: 'USD', expires_on: '2029-01-01T15:59:59.000Z' },
           ],
           total: 21,
           page: 2,
@@ -685,15 +685,15 @@ test('domain and server list ordering follows the displayed effective expiry', a
       const rows = [
         {
           id: 1,
-          expires_on: '2025-01-01',
-          detected_expires_on: '2028-01-01',
-          effective_expires_on: '2028-01-01',
+          expires_on: '2025-01-01T15:59:59.000Z',
+          detected_expires_on: '2028-01-01T15:59:59.000Z',
+          effective_expires_on: '2028-01-01T15:59:59.000Z',
         },
         {
           id: 2,
-          expires_on: '2029-01-01',
-          detected_expires_on: '2027-01-01',
-          effective_expires_on: '2027-01-01',
+          expires_on: '2029-01-01T15:59:59.000Z',
+          detected_expires_on: '2027-01-01T15:59:59.000Z',
+          effective_expires_on: '2027-01-01T15:59:59.000Z',
         },
       ];
       rows.sort((a, b) =>

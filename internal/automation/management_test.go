@@ -33,7 +33,7 @@ func TestManagementRetirementStopsQueuedReminderAndPreservesSSL(t *testing.T) {
 	ctx := context.Background()
 	loc, _ := cfg.BusinessLocation()
 	a := assets.New(db, loc)
-	today := time.Now().In(loc).Format("2006-01-02")
+	today := testExpiryDay(time.Now().In(loc))
 	row, e := a.Save(ctx, "domains", 0, map[string]any{"name": "queued.example", "expires_on": today})
 	if e != nil {
 		t.Fatal(e)
@@ -82,8 +82,8 @@ func TestManagementRetiringObservationAndArchiveQueues(t *testing.T) {
 	ctx := context.Background()
 	loc, _ := cfg.BusinessLocation()
 	a := assets.New(db, loc)
-	future := time.Now().In(loc).AddDate(0, 0, 2).Format("2006-01-02")
-	later := time.Now().In(loc).AddDate(1, 0, 0).Format("2006-01-02")
+	future := testExpiryDay(time.Now().In(loc).AddDate(0, 0, 2))
+	later := testExpiryDay(time.Now().In(loc).AddDate(1, 0, 0))
 	row, e := a.Save(ctx, "domains", 0, map[string]any{"name": "observation.example", "expires_on": future})
 	if e != nil {
 		t.Fatal(e)
@@ -126,16 +126,17 @@ func TestManagementRetiringObservationAndArchiveQueues(t *testing.T) {
 	}
 }
 
-// Advances the business date by one day without changing updated_at, reproducing midnight at execution/finish.
-func TestManagementMidnightGatesExecutionAndCompletion(t *testing.T) {
+// Crosses the real deadline without changing updated_at, at execution or finish.
+func TestManagementDeadlineGatesExecutionAndCompletion(t *testing.T) {
 	for _, stage := range []string{"execution", "completion"} {
 		t.Run(stage, func(t *testing.T) {
 			db, cfg := fixture(t)
 			ctx := context.Background()
 			loc, _ := cfg.BusinessLocation()
 			a := assets.New(db, loc)
-			today := time.Now().In(loc).Format("2006-01-02")
-			later := time.Now().In(loc).AddDate(1, 0, 0).Format("2006-01-02")
+			today := testExpiryDay(time.Now().In(loc))
+			expired := time.Now().Add(-time.Second).UTC().Format("2006-01-02T15:04:05.000000000Z")
+			later := testExpiryDay(time.Now().In(loc).AddDate(1, 0, 0))
 			row, e := a.Save(ctx, "domains", 0, map[string]any{"name": "midnight.example", "expires_on": today})
 			if e != nil {
 				t.Fatal(e)
@@ -145,7 +146,9 @@ func TestManagementMidnightGatesExecutionAndCompletion(t *testing.T) {
 			var s *Service
 			s, e = newService(db, cfg, dependencies{domain: func(context.Context, string) (DomainResult, error) {
 				calls++
-				s.loc = time.FixedZone("next-business-day", 32*3600)
+				if _, err := db.Exec("UPDATE domains SET expires_on=? WHERE id=?", expired, id); err != nil {
+					t.Fatal(err)
+				}
 				return DomainResult{ExpiresOn: &later}, nil
 			}})
 			if e != nil {
@@ -158,7 +161,9 @@ func TestManagementMidnightGatesExecutionAndCompletion(t *testing.T) {
 				t.Fatal(e)
 			}
 			if stage == "execution" {
-				s.loc = time.FixedZone("next-business-day", 32*3600)
+				if _, err := db.Exec("UPDATE domains SET expires_on=? WHERE id=?", expired, id); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if e = s.runOne(ctx); e != nil {
 				t.Fatal(e)
@@ -171,7 +176,7 @@ func TestManagementMidnightGatesExecutionAndCompletion(t *testing.T) {
 				t.Fatal(calls)
 			}
 			got, e := a.Read(ctx, "domains", id)
-			if e != nil || got["detected_expires_on"] != nil || got["expires_on"] != today || got["last_check_status"] != nil {
+			if e != nil || got["detected_expires_on"] != nil || got["expires_on"] != expired || got["last_check_status"] != nil {
 				t.Fatal(got, e)
 			}
 			job, e := s.GetJob(ctx, jobs[0].ID)

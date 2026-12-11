@@ -115,5 +115,5 @@ func (s *Service) expiryArgsAt(table string, at time.Time) []any {
 	if table == "ssl_monitors" {
 		return []any{s.loc.String(), today, at.UTC().Format(time.RFC3339Nano)}
 	}
-	return []any{today, today}
+	return []any{at.UTC().Format(time.RFC3339Nano), s.loc.String(), today, at.UTC().Format(time.RFC3339Nano)}
 }

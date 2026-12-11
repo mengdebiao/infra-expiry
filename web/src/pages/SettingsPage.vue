@@ -23,6 +23,7 @@ const preferences = ref<Preferences>({
   default_remind_days: 30,
   check_interval_hours: 24,
   reminder_time: '09:00',
+  timezone: '',
 });
 const notifications = ref({
   enabled: false,
@@ -98,7 +99,7 @@ async function load() {
     ]);
     if (!alive) return;
     preferences.value = prefs;
-    setDisplayTimezone(prefs.timezone || 'Asia/Shanghai');
+    setDisplayTimezone(prefs.timezone);
     notifications.value = {
       enabled: notify.enabled,
       bark_server: notify.bark_server,

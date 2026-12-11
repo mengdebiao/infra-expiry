@@ -17,7 +17,7 @@ import (
 func TestRenewalLifecycleHTTP(t *testing.T) {
 	s, db := assetFixture(t)
 	ctx := context.Background()
-	v, e := s.Save(ctx, "servers", 0, map[string]any{"name": "renew-server", "expires_on": "2030-01-01", "renewal_price": "39.90", "currency": "USD"})
+	v, e := s.Save(ctx, "servers", 0, map[string]any{"name": "renew-server", "expires_on": "2030-01-01T15:59:59.000000000Z", "renewal_price": "39.90", "currency": "USD"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -38,11 +38,11 @@ func TestRenewalLifecycleHTTP(t *testing.T) {
 	}
 	id := v["id"].(int64)
 	path := fmtPath(id)
-	body := `{"request_key":"11111111-1111-4111-8111-111111111111","mode":"record","renewed_on":"2026-01-01","previous_expires_on":null,"expires_on":"2030-12-31","price":"0","currency":"CNY","notes":""}`
+	body := `{"request_key":"11111111-1111-4111-8111-111111111111","mode":"record","renewed_on":"2026-01-01","previous_expires_on":null,"expires_on":"2030-12-31T15:59:59.000000000Z","price":"0","currency":"CNY","notes":""}`
 	first := call("POST", path, body, 201)
 	call("POST", path, body, 201)
 	got, e := s.Read(ctx, "servers", id)
-	if e != nil || got["expires_on"] != "2030-12-31" || got["renewal_price"] != "39.90" || got["currency"] != "USD" {
+	if e != nil || got["expires_on"] != "2030-12-31T15:59:59.000000000Z" || got["renewal_price"] != "39.90" || got["currency"] != "USD" {
 		t.Fatalf("reference changed: %#v %v", got, e)
 	}
 	var count int
@@ -73,7 +73,7 @@ func TestRenewalDatesRespectKnownAssetStartHTTP(t *testing.T) {
 				if table == "domains" {
 					start = "registered_on"
 				}
-				asset, err := s.Save(ctx, table, 0, map[string]any{"name": "start-date.example", start: "2025-01-01", "expires_on": "2030-01-01"})
+				asset, err := s.Save(ctx, table, 0, map[string]any{"name": "start-date.example", start: "2025-01-01", "expires_on": "2030-01-01T15:59:59.000000000Z"})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -100,8 +100,11 @@ func TestRenewalDatesRespectKnownAssetStartHTTP(t *testing.T) {
 					}
 					return out
 				}
-				body := map[string]any{"request_key": "12121212-1212-4212-8212-121212121212", "mode": "history", "renewed_on": "2026-01-01", "previous_expires_on": nil, "expires_on": "2029-01-01", "price": nil, "currency": "CNY"}
+				body := map[string]any{"request_key": "12121212-1212-4212-8212-121212121212", "mode": "history", "renewed_on": "2026-01-01", "previous_expires_on": nil, "expires_on": "2029-01-01T15:59:59.000000000Z", "price": nil, "currency": "CNY"}
 				body[field] = "2024-01-01"
+				if field != "renewed_on" {
+					body[field] = "2024-01-01T15:59:59.000000000Z"
+				}
 				call("POST", path, body, 422)
 				var requests int
 				if err := db.QueryRow("SELECT count(*) FROM renewal_requests").Scan(&requests); err != nil {
@@ -113,8 +116,8 @@ func TestRenewalDatesRespectKnownAssetStartHTTP(t *testing.T) {
 				// All optional dates may equal the start; use a fresh key to also exercise PATCH on RED.
 				body["request_key"] = "13131313-1313-4313-8313-131313131313"
 				body["renewed_on"] = "2025-01-01"
-				body["previous_expires_on"] = "2025-01-01"
-				body["expires_on"] = "2029-01-01"
+				body["previous_expires_on"] = "2025-01-01T15:59:59.000000000Z"
+				body["expires_on"] = "2029-01-01T15:59:59.000000000Z"
 				created := call("POST", path, body, 201)["data"].(map[string]any)
 				rid := int64(created["id"].(float64))
 				before, err := get(ctx, db, table[:len(table)-1]+"_renewals", rid)
@@ -122,6 +125,9 @@ func TestRenewalDatesRespectKnownAssetStartHTTP(t *testing.T) {
 					t.Fatal(err)
 				}
 				patch := map[string]any{field: "2024-01-01"}
+				if field != "renewed_on" {
+					patch[field] = "2024-01-01T15:59:59.000000000Z"
+				}
 				if field == "expires_on" {
 					patch["previous_expires_on"] = nil // Isolate the asset start rule from extension validation.
 				}
@@ -133,7 +139,7 @@ func TestRenewalDatesRespectKnownAssetStartHTTP(t *testing.T) {
 				// Migrated unknown payment dates, unknown previous dates and unknown prices stay legal.
 				call("PATCH", path+"/"+itoa(rid), map[string]any{"renewed_on": nil, "previous_expires_on": nil, "price": nil}, 200)
 				current, err := s.Read(ctx, table, id)
-				if err != nil || current["expires_on"] != "2030-01-01" {
+				if err != nil || current["expires_on"] != "2030-01-01T15:59:59.000000000Z" {
 					t.Fatalf("history changed current expiry: %v %v", current, err)
 				}
 			})
@@ -151,11 +157,11 @@ func TestRenewalDatesAllowUnknownAssetStart(t *testing.T) {
 				t.Fatal(err)
 			}
 			id := asset["id"].(int64)
-			history, err := s.CreateRenewal(ctx, table, id, map[string]any{"request_key": "14141414-1414-4414-8414-141414141414", "mode": "record", "renewed_on": "2024-01-01", "previous_expires_on": "2024-01-01", "expires_on": "2024-02-01", "currency": "CNY"})
+			history, err := s.CreateRenewal(ctx, table, id, map[string]any{"request_key": "14141414-1414-4414-8414-141414141414", "mode": "record", "renewed_on": "2024-01-01", "previous_expires_on": "2024-01-01T15:59:59.000000000Z", "expires_on": "2024-02-01T15:59:59.000000000Z", "currency": "CNY"})
 			if err != nil {
 				t.Fatal("unknown start rejected valid dates", err)
 			}
-			if _, err := s.ChangeRenewal(ctx, table, id, history["id"].(int64), map[string]any{"renewed_on": "2023-01-01", "previous_expires_on": "2023-01-01"}, false); err != nil {
+			if _, err := s.ChangeRenewal(ctx, table, id, history["id"].(int64), map[string]any{"renewed_on": "2023-01-01", "previous_expires_on": "2023-01-01T15:59:59.000000000Z"}, false); err != nil {
 				t.Fatal("unknown start rejected history edit", err)
 			}
 		})
@@ -165,12 +171,12 @@ func TestRenewalDatesAllowUnknownAssetStart(t *testing.T) {
 func TestDomainHistoryAndCorrections(t *testing.T) {
 	s, db := assetFixture(t)
 	ctx := context.Background()
-	a, e := s.Save(ctx, "domains", 0, map[string]any{"name": "renewals.example", "expires_on": "2030-01-01", "registered_on": "2020-01-01"})
+	a, e := s.Save(ctx, "domains", 0, map[string]any{"name": "renewals.example", "expires_on": "2030-01-01T15:59:59.000000000Z", "registered_on": "2020-01-01"})
 	if e != nil {
 		t.Fatal(e)
 	}
 	id := a["id"].(int64)
-	body := map[string]any{"request_key": "33333333-3333-4333-8333-333333333333", "mode": "history", "renewed_on": "2025-01-01", "previous_expires_on": nil, "expires_on": "2029-01-01", "price": nil, "currency": "CNY"}
+	body := map[string]any{"request_key": "33333333-3333-4333-8333-333333333333", "mode": "history", "renewed_on": "2025-01-01", "previous_expires_on": nil, "expires_on": "2029-01-01T15:59:59.000000000Z", "price": nil, "currency": "CNY"}
 	h, e := s.CreateRenewal(ctx, "domains", id, body)
 	if e != nil {
 		t.Fatal(e)
@@ -179,30 +185,30 @@ func TestDomainHistoryAndCorrections(t *testing.T) {
 	if h["price"] != nil {
 		t.Fatal(h)
 	}
-	if _, e = s.ChangeRenewal(ctx, "domains", id, rid, map[string]any{"expires_on": "2028-01-01"}, false); e != nil {
+	if _, e = s.ChangeRenewal(ctx, "domains", id, rid, map[string]any{"expires_on": "2028-01-01T15:59:59.000000000Z"}, false); e != nil {
 		t.Fatal(e)
 	}
 	v, _ := s.Read(ctx, "domains", id)
-	if v["expires_on"] != "2030-01-01" {
+	if v["expires_on"] != "2030-01-01T15:59:59.000000000Z" {
 		t.Fatal(v)
 	}
 	other, _ := s.Save(ctx, "domains", 0, map[string]any{"name": "other.example"})
 	if _, e = s.ChangeRenewal(ctx, "domains", other["id"].(int64), rid, nil, true); e == nil {
 		t.Fatal("cross asset delete allowed")
 	}
-	db.Exec("UPDATE domains SET detected_expires_on='2028-01-01',last_check_status='succeeded' WHERE id=?", id)
+	db.Exec("UPDATE domains SET detected_expires_on='2028-01-01T15:59:59.000000000Z',last_check_status='succeeded' WHERE id=?", id)
 	v, _ = s.Read(ctx, "domains", id)
 	if v["expiry_verification"] != "conflict" {
 		t.Fatal(v)
 	}
-	if _, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2028-01-01", "expected_expires_on": "2029-01-01", "source": "detected"}); e == nil {
+	if _, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2028-01-01T15:59:59.000000000Z", "expected_expires_on": "2029-01-01T15:59:59.000000000Z", "source": "detected"}); e == nil {
 		t.Fatal("stale expected accepted")
 	}
-	v, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2028-01-01", "expected_expires_on": "2030-01-01", "source": "detected"})
+	v, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2028-01-01T15:59:59.000000000Z", "expected_expires_on": "2030-01-01T15:59:59.000000000Z", "source": "detected"})
 	if e != nil || v["expiry_verification"] != "matched" || v["expiry_source"] != "detected" {
 		t.Fatalf("%v %v", v, e)
 	}
-	for k, x := range map[string]any{"renewed_on": "9999-01-01", "price": "-1", "expires_on": "2019-01-01", "unexpected": true} {
+	for k, x := range map[string]any{"renewed_on": "9999-01-01", "price": "-1", "expires_on": "2019-01-01T15:59:59.000000000Z", "unexpected": true} {
 		b := map[string]any{}
 		for key, value := range body {
 			b[key] = value
@@ -215,7 +221,7 @@ func TestDomainHistoryAndCorrections(t *testing.T) {
 	}
 	body["request_key"] = "55555555-5555-4555-8555-555555555555"
 	body["mode"] = "record"
-	body["expires_on"] = "2035-01-01"
+	body["expires_on"] = "2035-01-01T15:59:59.000000000Z"
 	db.Exec("CREATE TRIGGER fail_renew BEFORE INSERT ON events WHEN NEW.action='renewal_create' BEGIN SELECT RAISE(ABORT,'test failure'); END")
 	if _, e = s.CreateRenewal(ctx, "domains", id, body); e == nil {
 		t.Fatal("trigger did not rollback")
@@ -223,7 +229,7 @@ func TestDomainHistoryAndCorrections(t *testing.T) {
 	v, _ = s.Read(ctx, "domains", id)
 	var n int
 	db.QueryRow("SELECT count(*) FROM domain_renewals").Scan(&n)
-	if v["expires_on"] != "2028-01-01" || n != 1 {
+	if v["expires_on"] != "2028-01-01T15:59:59.000000000Z" || n != 1 {
 		t.Fatal("partial transaction", v, n)
 	}
 }
@@ -235,7 +241,7 @@ func TestLegacyUnknownPaymentDateEditable(t *testing.T) {
 		t.Fatal(e)
 	}
 	id := a["id"].(int64)
-	r, e := db.Exec("INSERT INTO server_renewals(server_id,expires_on,price,currency,created_at,updated_at) VALUES(?,'2030-01-01',NULL,'CNY','old','old')", id)
+	r, e := db.Exec("INSERT INTO server_renewals(server_id,expires_on,price,currency,created_at,updated_at) VALUES(?,'2030-01-01T15:59:59.000000000Z',NULL,'CNY','old','old')", id)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -248,7 +254,7 @@ func TestLegacyUnknownPaymentDateEditable(t *testing.T) {
 func TestConcurrentRenewalIdempotency(t *testing.T) {
 	s, db := assetFixture(t)
 	ctx := context.Background()
-	a, e := s.Save(ctx, "servers", 0, map[string]any{"name": "parallel", "expires_on": "2030-01-01"})
+	a, e := s.Save(ctx, "servers", 0, map[string]any{"name": "parallel", "expires_on": "2030-01-01T15:59:59.000000000Z"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -256,7 +262,7 @@ func TestConcurrentRenewalIdempotency(t *testing.T) {
 	errs := make(chan error, 8)
 	for i := 0; i < 8; i++ {
 		go func() {
-			_, e := s.CreateRenewal(ctx, "servers", id, map[string]any{"request_key": "88888888-8888-4888-8888-888888888888", "mode": "record", "renewed_on": "2026-01-01", "expires_on": "2030-01-01", "price": nil, "currency": "CNY"})
+			_, e := s.CreateRenewal(ctx, "servers", id, map[string]any{"request_key": "88888888-8888-4888-8888-888888888888", "mode": "record", "renewed_on": "2026-01-01", "expires_on": "2030-01-01T15:59:59.000000000Z", "price": nil, "currency": "CNY"})
 			errs <- e
 		}()
 	}
@@ -282,12 +288,12 @@ func TestCachedRenewalReplayIgnoresChangedAssetStart(t *testing.T) {
 			historyTable, _ := renewalTable(table)
 			s, db := assetFixture(t)
 			ctx := context.Background()
-			asset, e := s.Save(ctx, table, 0, map[string]any{"name": "cached-start.example", startField: "2020-01-01", "expires_on": "2035-01-01"})
+			asset, e := s.Save(ctx, table, 0, map[string]any{"name": "cached-start.example", startField: "2020-01-01", "expires_on": "2035-01-01T15:59:59.000000000Z"})
 			if e != nil {
 				t.Fatal(e)
 			}
 			id := asset["id"].(int64)
-			body := map[string]any{"request_key": "99999999-9999-4999-8999-999999999999", "mode": "history", "renewed_on": "2026-01-01", "previous_expires_on": "2025-01-01", "expires_on": "2029-01-01", "price": "0", "currency": "CNY"}
+			body := map[string]any{"request_key": "99999999-9999-4999-8999-999999999999", "mode": "history", "renewed_on": "2026-01-01", "previous_expires_on": "2025-01-01T15:59:59.000000000Z", "expires_on": "2029-01-01T15:59:59.000000000Z", "price": "0", "currency": "CNY"}
 			first, e := s.CreateRenewal(ctx, table, id, body)
 			if e != nil {
 				t.Fatal(e)
@@ -318,10 +324,10 @@ func TestCachedRenewalReplayIgnoresChangedAssetStart(t *testing.T) {
 				t.Fatal("replay wrote history/event", history, before, after)
 			}
 			current, _ := s.Read(ctx, table, id)
-			if current["expires_on"] != "2035-01-01" {
+			if current["expires_on"] != "2035-01-01T15:59:59.000000000Z" {
 				t.Fatal(current)
 			}
-			body["expires_on"] = "2028-01-01"
+			body["expires_on"] = "2028-01-01T15:59:59.000000000Z"
 			_, e = s.CreateRenewal(ctx, table, id, body)
 			var status interface{ GetStatus() int }
 			if !errors.As(e, &status) || status.GetStatus() != 409 {
@@ -334,12 +340,12 @@ func TestCachedRenewalReplayIgnoresChangedAssetStart(t *testing.T) {
 func TestExpiryCorrectionEventPreservesReasonAndDates(t *testing.T) {
 	s, db := assetFixture(t)
 	ctx := context.Background()
-	asset, e := s.Save(ctx, "domains", 0, map[string]any{"name": "correction.example", "expires_on": "2030-01-01", "notes": "长期资产备注"})
+	asset, e := s.Save(ctx, "domains", 0, map[string]any{"name": "correction.example", "expires_on": "2030-01-01T15:59:59.000000000Z", "notes": "长期资产备注"})
 	if e != nil {
 		t.Fatal(e)
 	}
 	id := asset["id"].(int64)
-	_, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2029-01-01", "expected_expires_on": "2030-01-01", "source": "manual", "notes": "依据注册商账单修正"})
+	_, e = s.CorrectExpiry(ctx, "domains", id, map[string]any{"expires_on": "2029-01-01T15:59:59.000000000Z", "expected_expires_on": "2030-01-01T15:59:59.000000000Z", "source": "manual", "notes": "依据注册商账单修正"})
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -13,7 +13,7 @@ func managedTable(table string) bool { return table == "domains" || table == "se
 func (s *Service) managementState(v map[string]any) string {
 	stored, _ := v["management_status"].(string)
 	expiry, _ := v["expires_on"].(string)
-	return assetmanagement.Effective(stored, expiry, time.Now().In(s.loc).Format("2006-01-02"))
+	return assetmanagement.Effective(stored, expiry, time.Now())
 }
 
 // Freeze derived archival before changing mutable metadata or historical records.
@@ -54,7 +54,7 @@ func (s *Service) Manage(ctx context.Context, table string, id int64, input map[
 			return nil, huma.Error409Conflict("Restore management before retiring this asset")
 		}
 		expiry, _ := row["expires_on"].(string)
-		target = assetmanagement.Effective(assetmanagement.Retiring, expiry, time.Now().In(s.loc).Format("2006-01-02"))
+		target = assetmanagement.Effective(assetmanagement.Retiring, expiry, time.Now())
 	case "archive":
 		target = assetmanagement.Archived
 	case "restore":

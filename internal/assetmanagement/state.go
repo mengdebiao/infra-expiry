@@ -1,5 +1,7 @@
-// Package assetmanagement owns the civil-date management rule shared by requests and jobs.
+// Package assetmanagement owns the expiry management rule shared by requests and jobs.
 package assetmanagement
+
+import "time"
 
 const (
 	Active   = "active"
@@ -7,17 +9,17 @@ const (
 	Archived = "archived"
 )
 
-// Effective derives automatic archival strictly after the registered expiry day.
-// Unknown expiry is represented by an empty string. Dates are validated YYYY-MM-DD values.
-func Effective(stored, expiry, businessToday string) string {
-	if stored == Retiring && expiry != "" && expiry < businessToday {
+// Effective archives retiring assets at their exact deadline.
+func Effective(stored, expiry string, at time.Time) string {
+	deadline, err := time.Parse(time.RFC3339Nano, expiry)
+	if stored == Retiring && err == nil && !deadline.After(at) {
 		return Archived
 	}
 	return stored
 }
 
 // SQL returns the same rule for SQL snapshots. Arguments are trusted expressions,
-// never request input; businessToday is normally a bound parameter.
-func SQL(stored, expiry, businessToday string) string {
-	return "CASE WHEN " + stored + "='retiring' AND " + expiry + " IS NOT NULL AND " + expiry + "!='' AND " + expiry + "<" + businessToday + " THEN 'archived' ELSE " + stored + " END"
+// never request input; at is normally a bound RFC3339 instant.
+func SQL(stored, expiry, at string) string {
+	return "CASE WHEN " + stored + "='retiring' AND infra_expiry_instant_expired(" + expiry + "," + at + ")=1 THEN 'archived' ELSE " + stored + " END"
 }
