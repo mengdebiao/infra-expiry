@@ -176,6 +176,26 @@ small {
   flex-direction: column;
   gap: 6px;
   margin-top: 32px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.sidebar .brand-button,
+.sidebar .nav-item {
+  flex-shrink: 0;
+}
+.sidebar-version {
+  flex-shrink: 0;
+  padding: 16px 16px 0;
+  color: #8f9eb5;
+  font-size: 12px;
+  line-height: 20px;
+}
+.sidebar-version a {
+  color: inherit;
+}
+.sidebar-version a:hover {
+  color: #edf3ff;
 }
 .nav-item {
   border: 0;
@@ -233,7 +253,8 @@ small {
     justify-content: center;
   }
   .sidebar-collapsed .brand-copy,
-  .sidebar-collapsed .nav-text {
+  .sidebar-collapsed .nav-text,
+  .sidebar-collapsed .sidebar-version {
     display: none;
   }
   .sidebar-collapsed .nav-item {

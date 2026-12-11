@@ -97,7 +97,7 @@ test('configuration offers preset CPU counts while allowing valid custom counts'
     assert.match(formItem('内存').textContent!, /6\.5/);
   } finally { await editor.close(); }
 });
-async function mountShell(url = '/tools', options: { authenticated?: boolean; holdRestore?: boolean; failRestoreOnce?: boolean; assets?: any[]; unreadableCreate?: boolean } = {}) {
+async function mountShell(url = '/tools', options: { authenticated?: boolean; holdRestore?: boolean; failRestoreOnce?: boolean; assets?: any[]; unreadableCreate?: boolean; version?: string; failVersion?: boolean } = {}) {
   const Vue = await import('vue');
   const { default: App, createAppRouter } = await loadComponent('../App', true);
   const originalFetch = globalThis.fetch;
@@ -139,6 +139,10 @@ async function mountShell(url = '/tools', options: { authenticated?: boolean; ho
       data = { list: [], total: 0, page: 1, size: 20 };
     else if (path.endsWith('/settings/notifications')) data = { enabled: false, bark_key_configured: false, bark_server: 'https://api.day.app' };
     else if (path.endsWith('/system/status')) data = statusFixture();
+    else if (path.endsWith('/system/version')) {
+      if (options.failVersion) return new Response(JSON.stringify({ detail: 'unavailable' }), { status: 503 });
+      data = { version: options.version || '0.2.1' };
+    }
     else if (path.endsWith('/system/diagnostics')) data = diagnosticsFixture();
     else if (path.endsWith('/settings/automation')) data = { running: false, next_check_at: null, next_reminder_at: null };
     else if (path.endsWith('/dashboard'))
@@ -180,6 +184,38 @@ async function mountShell(url = '/tools', options: { authenticated?: boolean; ho
     },
   };
 }
+
+test('the sidebar opens its running version release and the topbar opens the project', async () => {
+  const shell = await mountShell('/tools', { version: '0.2.1' });
+  try {
+    const release = dom.window.document.querySelector<HTMLAnchorElement>('.sidebar-version a');
+    assert.ok(release);
+    assert.equal(release.textContent?.trim(), 'v0.2.1');
+    assert.equal(release.href, 'https://github.com/mengdebiao/infra-expiry/releases/tag/v0.2.1');
+    const project = dom.window.document.querySelector<HTMLAnchorElement>('.topbar .github-link');
+    assert.ok(project);
+    assert.equal(project.href, 'https://github.com/mengdebiao/infra-expiry');
+    for (const link of [release, project]) {
+      assert.equal(link.target, '_blank');
+      assert.match(link.rel, /noopener/);
+      assert.ok(link.getAttribute('aria-label'));
+    }
+    assert.equal(shell.requests.filter(request => request.endsWith('/system/version')).length, 1);
+  } finally { await shell.close(); }
+});
+
+test('development and unavailable versions do not link to invented releases', async () => {
+  for (const options of [{ version: 'dev' }, { failVersion: true }]) {
+    const shell = await mountShell('/tools', options);
+    try {
+      const version = dom.window.document.querySelector('.sidebar-version');
+      assert.ok(version);
+      assert.match(version.textContent || '', options.failVersion ? /版本未知/ : /开发版/);
+      assert.equal(version.querySelector('a'), null);
+      assert.ok(dom.window.document.querySelector('.app-shell'));
+    } finally { await shell.close(); }
+  }
+});
 test('logout waits for a decision, cancellation preserves the session, and confirmation sends one request', async () => {
   const shell = await mountShell();
   try {

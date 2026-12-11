@@ -16,6 +16,7 @@ import Icon from './components/Icon.vue';
 import PageState from './components/PageState.vue';
 import ThemeSelect from './components/ThemeSelect.vue';
 import AccountMenu from './components/AccountMenu.vue';
+import ProjectVersion from './components/ProjectVersion.vue';
 import { setDisplayTimezone } from './forms.ts';
 import { ensureSession, session, sessionReady, startupError } from './auth.ts';
 import { loginLocation } from './router.ts';
@@ -189,6 +190,7 @@ onBeforeUnmount(() => {
             <Icon :name="item.icon" /><span class="nav-text">{{ routeNames[item.path] }}</span>
           </button>
         </nav>
+        <ProjectVersion />
       </aside>
       <div class="workspace">
         <header class="topbar">
@@ -224,6 +226,10 @@ onBeforeUnmount(() => {
                 }).format(new Date())
               }}</span>
             </div>
+            <a class="icon-button github-link" href="https://github.com/mengdebiao/infra-expiry"
+              target="_blank" rel="noopener noreferrer" aria-label="打开 GitHub 项目（新标签页）" title="GitHub 项目">
+              <Icon name="github" />
+            </a>
             <ThemeSelect />
             <AccountMenu ref="accountMenu" :username="session.user.username" :disabled="busy" @settings="openAccountSettings" @logout="logout" />
           </div>

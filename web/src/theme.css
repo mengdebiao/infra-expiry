@@ -150,21 +150,25 @@ html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
   flex: 0 0 auto;
 }
 .theme-select .theme-toggle,
-.account-menu .account-toggle {
+.account-menu .account-toggle,
+.topbar .github-link {
   height: 40px;
 }
-.theme-select .theme-toggle {
+.theme-select .theme-toggle,
+.topbar .github-link {
   width: 40px;
   color: var(--text-muted);
 }
 .theme-select .theme-toggle:hover,
 .theme-select .theme-toggle[aria-expanded="true"],
+.topbar .github-link:hover,
 .account-menu .account-toggle:hover,
 .account-menu .account-toggle[aria-expanded="true"] {
   background: var(--surface-hover);
 }
 .theme-select .theme-toggle:hover,
-.theme-select .theme-toggle[aria-expanded="true"] {
+.theme-select .theme-toggle[aria-expanded="true"],
+.topbar .github-link:hover {
   color: var(--accent);
 }
 .theme-option {

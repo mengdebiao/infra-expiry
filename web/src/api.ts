@@ -259,6 +259,9 @@ export function createClient(base = '/api/v1', timeoutMs = 30000) {
     automation() {
       return client.request<Automation>('/settings/automation');
     },
+    version() {
+      return client.request<{ version: string }>('/system/version');
+    },
     diagnostics() {
       return client.request<RuntimeDiagnostics>('/system/diagnostics');
     },

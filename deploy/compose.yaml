@@ -1,7 +1,7 @@
 name: ${COMPOSE_PROJECT_NAME:?Set a unique instance name in .env}
 services:
   app:
-    image: ${APP_IMAGE:-ghcr.io/mengdebiao/infra-expiry:0.2.1}
+    image: ${APP_IMAGE:-ghcr.io/mengdebiao/infra-expiry:0.2.2}
     ports:
       - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8081}:8081"
     environment:

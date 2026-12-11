@@ -6,12 +6,12 @@ import { useSystemSnapshot } from '../system-status.ts';
 import Icon from './Icon.vue';
 const { value, status, loading, refresh } = useSystemSnapshot(api.systemStatus, value => value);
 const warnings = computed(() => status.value?.components.filter(c => c.state === 'warning') || []);
-const title = computed(() => !value.value && loading.value ? '状态确认中' : !status.value ? '状态未知' : status.value.state === 'warning' ? '系统运行需要处理' : status.value.state === 'unknown' ? '部分运行状态待确认' : '未发现运行异常');
+const title = computed(() => !value.value && loading.value ? '状态确认中' : !status.value ? '状态未知' : status.value.state === 'warning' ? '系统运行需要处理' : '部分运行状态待确认');
 </script>
 <template>
-  <section class="system-status-summary" :class="{ 'has-warning': warnings.length }" aria-label="系统运行摘要" aria-live="polite">
+  <section v-if="status?.state !== 'healthy'" class="system-status-summary" :class="{ 'has-warning': warnings.length }" aria-label="系统运行摘要" aria-live="polite">
     <div class="system-summary-content">
-      <Icon :name="warnings.length ? 'alert' : status?.state === 'healthy' ? 'check' : 'clock'" :size="18" />
+      <Icon :name="warnings.length ? 'alert' : 'clock'" :size="18" />
       <div>
         <strong>{{ title }}</strong>
         <template v-if="warnings.length"><p v-for="item in warnings" :key="item.code">{{ item.title }}：{{ item.message }}</p></template>
