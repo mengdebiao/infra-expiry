@@ -38,8 +38,8 @@
 准备好 Docker 和 Docker Compose，执行：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.0/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
-  bash /tmp/infra-expiry-install.sh --version 0.2.0
+curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.1/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
+  bash /tmp/infra-expiry-install.sh --version 0.2.1
 ```
 
 安装器自动生成密码、拉取镜像并等待启动完成，支持 Linux amd64 / arm64。版本下载见 [GitHub Release](https://github.com/mengdebiao/infra-expiry/releases)。
@@ -65,7 +65,7 @@ docker run -d --name infra-expiry \
   -p 127.0.0.1:8081:8081 --env-file .env \
   -e ADDRESS=:8081 -e DATA_DIR=/data -e GOMEMLIMIT=96MiB \
   --mount type=volume,source=infra-expiry_data,target=/data \
-  ghcr.io/mengdebiao/infra-expiry:0.2.0
+  ghcr.io/mengdebiao/infra-expiry:0.2.1
 ```
 
 访问与登录方式同上。数据保存在 `infra-expiry_data` 命名卷，升级时保留该卷。独立 Docker 容器的备份与升级见[备份文档](docs/backup-restore.md#独立-docker-容器)。
@@ -88,7 +88,7 @@ sudo install -d -o 65532 -g 65532 -m 700 /opt/projects/infra-expiry/data
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   app:
-    image: ghcr.io/mengdebiao/infra-expiry:0.2.0
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.1
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:
@@ -143,7 +143,7 @@ networks:
 
 在“系统设置”配置 Bark 服务地址和设备 Key，发送测试通知后开启提醒。Key 加密保存；提醒归入“到期台账”分组，按业务时区每日发送，发送记录可在系统日志查看。
 
-容器日志显示启动版本、监听地址和停止过程，时间使用 `BUSINESS_TIMEZONE`；业务操作与检测记录在网页“系统日志”查看。
+容器日志显示启动配置、数据库检查与逐项迁移、升级前快照、后台任务和停止过程；时间按 `BUSINESS_TIMEZONE` 显示到毫秒，失败时标明阶段。业务操作与检测记录在网页“系统日志”查看。
 
 外部检测失败时保留已知日期；排查原因查看资产检测结果与系统日志。“系统状态”显示调度、执行器及通知渠道状态。
 

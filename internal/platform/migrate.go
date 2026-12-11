@@ -205,35 +205,55 @@ func integrity(ctx context.Context, db *sql.DB) error {
 	return rows.Err()
 }
 func migrate(ctx context.Context, db *sql.DB, cfg Config, files fs.FS) error {
+	started := time.Now()
 	digests, latest, e := migrationDigests(files)
 	if e != nil {
-		return e
+		return startupFailure("database_history", e)
 	}
 	current, e := inspectHistory(ctx, db, digests, latest)
 	if e != nil {
-		return e
+		return startupFailure("database_history", e)
 	}
+	LogStartup(ctx, "数据库历史检查通过", "current_schema", current, "target_schema", latest)
 	if e = integrity(ctx, db); e != nil {
-		return e
+		return startupFailure("database_integrity", e)
+	}
+	LogStartup(ctx, "数据库完整性检查通过")
+	pending := 0
+	for version := range digests {
+		if version > current {
+			pending++
+		}
+	}
+	if current == 0 {
+		LogStartup(ctx, "首次初始化数据库", "current_schema", current, "target_schema", latest, "pending_migrations", pending)
+	} else if pending > 0 {
+		LogStartup(ctx, "数据库需要升级", "from_schema", current, "to_schema", latest, "pending_migrations", pending)
 	}
 	if current > 0 && current < latest {
-		if _, e = createBackup(ctx, db, cfg.DataDir, current, latest); e != nil {
-			return fmt.Errorf("upgrade backup failed: %w", e)
+		backupStarted := time.Now()
+		LogStartup(ctx, "开始生成升级前数据库快照")
+		backup, err := createBackup(ctx, db, cfg.DataDir, current, latest)
+		if err != nil {
+			return startupFailure("database_backup", fmt.Errorf("upgrade backup failed: %w", err))
 		}
+		LogStartup(ctx, "升级前数据库快照生成成功", "file", filepath.Base(backup), "duration_ms", time.Since(backupStarted).Milliseconds())
 	}
 	base, e := database.NewStore(database.DialectSQLite3, "goose_db_version")
 	if e != nil {
-		return e
+		return startupFailure("database_migration", e)
 	}
-	provider, e := goose.NewProvider("", db, files, goose.WithStore(&digestStore{Store: base, digests: digests}), goose.WithDisableGlobalRegistry(true))
+	options := []goose.ProviderOption{goose.WithStore(&digestStore{Store: base, digests: digests}), goose.WithDisableGlobalRegistry(true)}
+	options = append(options, migrationLogOptions(ctx)...)
+	provider, e := goose.NewProvider("", db, files, options...)
 	if e != nil {
-		return e
+		return startupFailure("database_migration", e)
 	}
 	// Startup is exclusive. A single physical connection keeps the temporary
 	// migration context instance-local, without process-wide timezone state.
 	loc, e := cfg.BusinessLocation()
 	if e != nil {
-		return e
+		return startupFailure("database_migration", e)
 	}
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
@@ -243,19 +263,29 @@ func migrate(ctx context.Context, db *sql.DB, cfg Config, files fs.FS) error {
 		db.SetMaxIdleConns(4)
 	}()
 	if _, e = db.ExecContext(ctx, "CREATE TEMP TABLE infra_expiry_migration_context(timezone TEXT NOT NULL)"); e != nil {
-		return e
+		return startupFailure("database_migration", e)
 	}
 	if _, e = db.ExecContext(ctx, "INSERT INTO temp.infra_expiry_migration_context VALUES(?)", loc.String()); e != nil {
-		return e
+		return startupFailure("database_migration", e)
 	}
 	if _, e = provider.Up(ctx); e != nil {
-		return fmt.Errorf("migration failed (current transaction rolled back): %w", e)
+		return startupFailure("database_migration", fmt.Errorf("migration failed: %w", e))
 	}
 	if e = integrity(ctx, db); e != nil {
-		return e
+		return startupFailure("database_integrity", e)
 	}
 	_, e = inspectHistory(ctx, db, digests, latest)
-	return e
+	if e != nil {
+		return startupFailure("database_history", e)
+	}
+	if current == 0 {
+		LogStartup(ctx, "数据库初始化完成并通过校验", "schema", latest, "duration_ms", time.Since(started).Milliseconds())
+	} else if pending > 0 {
+		LogStartup(ctx, "数据库升级完成并通过校验", "from_schema", current, "to_schema", latest, "duration_ms", time.Since(started).Milliseconds())
+	} else {
+		LogStartup(ctx, "数据库已是最新版本，无需迁移", "schema", latest)
+	}
+	return nil
 }
 func createBackup(ctx context.Context, db *sql.DB, dir string, current, latest int64) (string, error) {
 	folder := filepath.Join(dir, "backups")

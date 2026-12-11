@@ -72,7 +72,11 @@ func (c Config) BusinessLocation() (*time.Location, error) {
 	if n == "Local" || strings.Contains(n, "..") || strings.HasPrefix(n, "/") {
 		return nil, fmt.Errorf("invalid BUSINESS_TIMEZONE")
 	}
-	return time.LoadLocation(n)
+	location, err := time.LoadLocation(n)
+	if err != nil {
+		return nil, fmt.Errorf("invalid BUSINESS_TIMEZONE")
+	}
+	return location, nil
 }
 func FromEnv(version string) (Config, error) {
 	c := Config{DataDir: os.Getenv("DATA_DIR"), Address: os.Getenv("ADDRESS"), PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), OperatorUsername: os.Getenv("OPERATOR_USERNAME"), OperatorPassword: os.Getenv("OPERATOR_PASSWORD"), BusinessTimezone: os.Getenv("BUSINESS_TIMEZONE"), Version: version, DNSProxyURL: os.Getenv("DNS_PROXY_URL"), TrustedProxies: os.Getenv("TRUSTED_PROXIES")}
@@ -83,7 +87,7 @@ func FromEnv(version string) (Config, error) {
 		if x := os.Getenv(p.n); x != "" {
 			b, e := strconv.ParseBool(x)
 			if e != nil {
-				return c, e
+				return c, fmt.Errorf("invalid %s", p.n)
 			}
 			*p.v = b
 		}

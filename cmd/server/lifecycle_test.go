@@ -44,6 +44,11 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 	cfg := platform.Config{DataDir: t.TempDir(), Address: "127.0.0.1:0", Version: "0.1.0",
 		OperatorUsername: "fixture-owner", OperatorPassword: "fixture-only-password-123",
 		PublicOrigin: "https://expiry.example.com", BusinessTimezone: timezone}
+	captureServerLifecycle(t, cfg)
+}
+
+func captureServerLifecycle(t *testing.T, cfg platform.Config) string {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var out lifecycleOutput
@@ -67,13 +72,13 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 	ticker := time.NewTicker(10 * time.Millisecond)
 	defer ticker.Stop()
 	var address string
-	for address == "" {
+	for address == "" || !strings.Contains(out.String(), `msg="InfraExpiry 启动完成"`) {
 		select {
 		case <-deadline.C:
 			t.Fatalf("no listening log: %s", out.String())
 		case <-ticker.C:
 			for _, line := range strings.Split(out.String(), "\n") {
-				if strings.Contains(line, `msg="HTTP server listening"`) {
+				if strings.Contains(line, `msg="HTTP 服务开始监听"`) {
 					match := regexp.MustCompile(`address=(\S+)`).FindStringSubmatch(line)
 					if len(match) == 2 {
 						address = match[1]
@@ -82,6 +87,7 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 			}
 		}
 	}
+	startupLines := strings.Count(out.String(), "\n")
 	client := &http.Client{Timeout: 3 * time.Second}
 	for range 3 {
 		res, err := client.Get("http://" + address + "/health/ready")
@@ -94,7 +100,7 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 			t.Fatalf("listening log emitted before application was ready: %d", res.StatusCode)
 		}
 	}
-	if lines := strings.Count(out.String(), "\n"); lines != 2 {
+	if lines := strings.Count(out.String(), "\n"); lines != startupLines {
 		t.Fatalf("health requests added noise to startup logs: %s", out.String())
 	}
 	cancel()
@@ -112,24 +118,23 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(strings.TrimSpace(logs), "\n") {
-		stamp := strings.TrimPrefix(strings.Fields(line)[0], "time=")
-		loggedAt, err := time.Parse(time.RFC3339Nano, stamp)
+		if len(line) < 23 {
+			t.Fatalf("incomplete timestamp: %s", line)
+		}
+		_, err := time.ParseInLocation(logTimeLayout, line[:23], location)
 		if err != nil {
 			t.Fatalf("invalid log timestamp: %s", line)
 		}
-		if got, want := loggedAt.Format("Z07:00"), loggedAt.In(location).Format("Z07:00"); got != want {
-			t.Errorf("log timezone = %s, want %s: %s", got, want, line)
-		}
 	}
 	previous := -1
-	for _, message := range []string{"Starting InfraExpiry", "HTTP server listening", "Stopping InfraExpiry", "InfraExpiry stopped"} {
+	for _, message := range []string{"开始启动 InfraExpiry", "HTTP 服务开始监听", "InfraExpiry 启动完成", "正在停止 InfraExpiry", "InfraExpiry 已停止"} {
 		position := strings.Index(logs, `msg="`+message+`"`)
 		if position <= previous || strings.Count(logs, `msg="`+message+`"`) != 1 {
 			t.Fatalf("missing, repeated or unordered lifecycle log %q: %s", message, logs)
 		}
 		previous = position
 	}
-	if !strings.Contains(logs, "version=0.1.0") {
+	if !strings.Contains(logs, "version="+cfg.Version) {
 		t.Fatalf("startup version missing: %s", logs)
 	}
 	for _, private := range []string{cfg.OperatorUsername, cfg.OperatorPassword, cfg.PublicOrigin, cfg.DataDir} {
@@ -137,6 +142,7 @@ func testServerLogsListeningAddressAndGracefulStop(t *testing.T, timezone string
 			t.Fatal("private configuration exposed in lifecycle logs")
 		}
 	}
+	return logs
 }
 
 func TestFailedStartupNeverLogsListeningOrSuccessfulStop(t *testing.T) {
@@ -156,11 +162,14 @@ func TestFailedStartupNeverLogsListeningOrSuccessfulStop(t *testing.T) {
 			if err := runWithConfig(context.Background(), cfg, nil, &out); err == nil {
 				t.Fatal("startup should have failed")
 			}
-			if !strings.Contains(out.String(), `msg="Starting InfraExpiry"`) {
+			if !strings.Contains(out.String(), `msg="开始启动 InfraExpiry"`) {
 				t.Fatalf("startup attempt missing: %s", out.String())
 			}
-			if strings.Contains(out.String(), "HTTP server listening") || strings.Contains(out.String(), "InfraExpiry stopped") {
+			if strings.Contains(out.String(), "HTTP 服务开始监听") || strings.Contains(out.String(), "InfraExpiry 已停止") {
 				t.Fatalf("failed startup logged success: %s", out.String())
+			}
+			if strings.Count(out.String(), `msg=启动失败 `) != 1 {
+				t.Fatalf("failure must have one diagnostic record: %s", out.String())
 			}
 		})
 	}

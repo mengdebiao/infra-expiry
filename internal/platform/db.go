@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/mengdebiao/infra-expiry/migrations"
 	_ "modernc.org/sqlite"
@@ -23,10 +24,13 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, func() error, error) {
 	return openWithMigrations(ctx, cfg, migrations.Files)
 }
 func openWithMigrations(ctx context.Context, cfg Config, files fs.FS) (*sql.DB, func() error, error) {
+	started := time.Now()
+	LogStartup(ctx, "开始准备数据库", "database", "app.sqlite")
 	db, closeDB, err := openLocked(ctx, cfg)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, startupFailure("database_open", err)
 	}
+	LogStartup(ctx, "数据库连接成功", "database", "app.sqlite", "duration_ms", time.Since(started).Milliseconds())
 	if err = migrate(ctx, db, cfg, files); err != nil {
 		closeDB()
 		return nil, nil, err
@@ -44,10 +48,12 @@ func openLocked(ctx context.Context, cfg Config) (*sql.DB, func() error, error) 
 	if err := os.MkdirAll(cfg.DataDir, 0700); err != nil {
 		return nil, nil, fmt.Errorf("create data directory: %w", err)
 	}
+	LogStartup(ctx, "数据目录准备完成")
 	releaseLock, err := directoryLock(cfg.DataDir, ".upgrade.lock")
 	if err != nil {
 		return nil, nil, err
 	}
+	LogStartup(ctx, "实例数据目录锁已获取")
 	if err = checkRestoreMarker(cfg.DataDir); err != nil {
 		releaseLock()
 		return nil, nil, err

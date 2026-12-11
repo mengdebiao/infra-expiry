@@ -24,22 +24,40 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	cfg, e := platform.FromEnv(version)
-	if e == nil && len(os.Args) == 1 {
-		var logger *slog.Logger
-		logger, e = newLogger(os.Stdout, cfg)
-		if e == nil {
-			slog.SetDefault(logger)
+	if len(os.Args) == 1 {
+		logger := configurationLogger(os.Stdout, cfg)
+		slog.SetDefault(logger)
+		ctx = platform.WithStartupLogger(ctx, logger)
+		if e != nil {
+			logStartupFailure(logger, "configuration", e, 0)
 		}
 	}
 	if e == nil {
 		e = runWithConfig(ctx, cfg, os.Args[1:], os.Stdout)
 	}
 	if e != nil {
-		fmt.Fprintln(os.Stderr, e)
+		if platform.StartupLogger(ctx) == nil {
+			fmt.Fprintln(os.Stderr, e)
+		}
 		os.Exit(1)
 	}
 }
 func runWithConfig(ctx context.Context, cfg platform.Config, args []string, out io.Writer) (runErr error) {
+	started := time.Now()
+	stage := "configuration"
+	var logger *slog.Logger
+	if len(args) == 0 {
+		logger = platform.StartupLogger(ctx)
+		if logger == nil {
+			logger = configurationLogger(out, cfg)
+		}
+		ctx = platform.WithStartupLogger(ctx, logger)
+		defer func() {
+			if runErr != nil {
+				logStartupFailure(logger, stage, runErr, time.Since(started))
+			}
+		}()
+	}
 	cfg, e := cfg.Validate()
 	if e != nil {
 		return e
@@ -95,11 +113,9 @@ func runWithConfig(ctx context.Context, cfg platform.Config, args []string, out 
 			return errors.New("supported commands: health, status, backup, verify-backup, restore, storage, reset-password")
 		}
 	}
-	logger, e := newLogger(out, cfg)
-	if e != nil {
-		return e
-	}
-	logger.Info("Starting InfraExpiry", "version", cfg.Version)
+	stage = "application_init"
+	logger.Info("开始启动 InfraExpiry", "version", cfg.Version)
+	logger.Info("运行配置确认", "timezone", cfg.BusinessTimezone, "address", cfg.Address, "workers", cfg.JobsWorkers)
 	a, e := app.NewWithContext(ctx, cfg)
 	if e != nil {
 		return e
@@ -107,9 +123,10 @@ func runWithConfig(ctx context.Context, cfg platform.Config, args []string, out 
 	defer func() {
 		runErr = errors.Join(runErr, a.Close())
 		if runErr == nil {
-			logger.Info("InfraExpiry stopped")
+			logger.Info("InfraExpiry 已停止")
 		}
 	}()
+	stage = "http_listen"
 	listener, e := net.Listen("tcp", cfg.Address)
 	if e != nil {
 		return e
@@ -118,7 +135,9 @@ func runWithConfig(ctx context.Context, cfg platform.Config, args []string, out 
 	server := &http.Server{Addr: cfg.Address, Handler: a.Handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 40 * time.Second, IdleTimeout: 60 * time.Second}
 	result := make(chan error, 1)
 	go func() { result <- server.Serve(listener) }()
-	logger.Info("HTTP server listening", "address", listener.Addr().String())
+	logger.Info("HTTP 服务开始监听", "address", listener.Addr().String())
+	logger.Info("InfraExpiry 启动完成", "duration_ms", time.Since(started).Milliseconds())
+	stage = "http_serve"
 	select {
 	case e := <-result:
 		if errors.Is(e, http.ErrServerClosed) {
@@ -126,7 +145,8 @@ func runWithConfig(ctx context.Context, cfg platform.Config, args []string, out 
 		}
 		return e
 	case <-ctx.Done():
-		logger.Info("Stopping InfraExpiry")
+		stage = "shutdown"
+		logger.Info("正在停止 InfraExpiry")
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		e := server.Shutdown(shutdown)

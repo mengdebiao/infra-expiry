@@ -53,13 +53,19 @@ func NewWithContext(parent context.Context, c platform.Config) (*Application, er
 			a.Close()
 		}
 	}()
+	identityStarted := time.Now()
+	platform.LogStartup(ctx, "开始检查登录身份")
 	a.Identity, e = identity.New(db, c)
 	if e != nil {
-		return nil, e
+		return nil, &platform.StartupError{Stage: "identity_init", Err: e}
 	}
+	platform.LogStartup(ctx, "登录身份检查完成", "duration_ms", time.Since(identityStarted).Milliseconds())
+	retentionStarted := time.Now()
+	platform.LogStartup(ctx, "开始执行系统日志保留检查")
 	if e = assets.PruneEvents(ctx, db, time.Now()); e != nil {
-		return nil, e
+		return nil, &platform.StartupError{Stage: "event_retention", Err: e}
 	}
+	platform.LogStartup(ctx, "系统日志保留策略检查完成", "duration_ms", time.Since(retentionStarted).Milliseconds())
 	router := chi.NewRouter()
 	router.Use(a.metrics.middleware)
 	router.Use(middleware.Recoverer)
@@ -98,15 +104,18 @@ func NewWithContext(parent context.Context, c platform.Config) (*Application, er
 	identity.Register(api, a.Identity)
 	loc, _ := c.BusinessLocation()
 	assets.Register(api, db, loc)
+	automationStarted := time.Now()
+	platform.LogStartup(ctx, "正在初始化后台任务", "workers", c.JobsWorkers)
 	a.Automation, e = automation.New(db, c)
 	if e != nil {
-		return nil, e
+		return nil, &platform.StartupError{Stage: "automation_init", Err: e}
 	}
 	automation.Register(api, a.Automation)
 	a.registerDiagnostics(api)
 	if e = a.Automation.Start(ctx); e != nil {
-		return nil, e
+		return nil, &platform.StartupError{Stage: "automation_start", Err: e}
 	}
+	platform.LogStartup(ctx, "后台任务启动成功", "workers", c.JobsWorkers, "duration_ms", time.Since(automationStarted).Milliseconds())
 	a.API = api
 	router.Get("/health/live", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
