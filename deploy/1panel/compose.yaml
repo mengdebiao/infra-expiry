@@ -3,7 +3,7 @@
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   infra-expiry:
-    image: ghcr.io/mengdebiao/infra-expiry:0.2.5
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.6
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:
@@ -12,7 +12,7 @@ services:
       OPERATOR_USERNAME: 'admin'
       OPERATOR_PASSWORD: '' # 必填：12～128 字节随机密码；$ 写成 $$，单引号写成两个单引号
       PUBLIC_ORIGIN: 'https://expiry.example.com' # 改为浏览器实际访问地址，不带路径
-      TRUSTED_PROXIES: '' # 可选：实际代理 IP 或 CIDR，多个用逗号分隔
+      TRUSTED_PROXIES: '' # 受控反代可填 '*'，须按 1Panel 指南覆盖转发头；默认忽略转发头
       BUSINESS_TIMEZONE: 'Asia/Shanghai'
       GOMEMLIMIT: '96MiB' # Go 运行时内存软目标，实际占用可超出，通常保持默认
     volumes:

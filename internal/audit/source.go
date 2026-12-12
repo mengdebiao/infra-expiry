@@ -1,4 +1,4 @@
-// Package audit records operation events and their verified request source.
+// Package audit records operation events and their configured request source.
 package audit
 
 import (
@@ -23,8 +23,14 @@ func Source(ctx context.Context) (source, ip string) {
 }
 
 func trustedPrefixes(value string) ([]netip.Prefix, error) {
-	if strings.TrimSpace(value) == "" {
+	value = strings.TrimSpace(value)
+	if value == "" {
 		return nil, nil
+	}
+	if value == "*" {
+		// Explicitly trust every hop and use the first forwarded address.
+		// This requires a controlled proxy entry point; headers alone are not proof.
+		return []netip.Prefix{netip.MustParsePrefix("0.0.0.0/0"), netip.MustParsePrefix("::/0")}, nil
 	}
 	var prefixes []netip.Prefix
 	for _, entry := range strings.Split(value, ",") {
@@ -35,7 +41,7 @@ func trustedPrefixes(value string) ([]netip.Prefix, error) {
 		} else if prefix, err := netip.ParsePrefix(entry); err == nil && !prefix.Addr().Is4In6() {
 			prefixes = append(prefixes, prefix.Masked())
 		} else {
-			return nil, fmt.Errorf("TRUSTED_PROXIES must contain comma-separated IP addresses or CIDRs")
+			return nil, fmt.Errorf("TRUSTED_PROXIES must be * or contain comma-separated IP addresses or CIDRs")
 		}
 	}
 	return prefixes, nil
@@ -71,8 +77,8 @@ func clientIP(r *http.Request, prefixes []netip.Prefix) string {
 	}
 	values := r.Header.Values("X-Forwarded-For")
 	if len(values) != 0 {
-		// Parse only hops vouched for by the trusted node on their right.
-		// Client-supplied prefixes cannot hide an already verified client IP.
+		// Walk from the trusted side and stop at the first untrusted address.
+		// Explicit proxy lists reject caller-supplied prefixes; * trusts all hops.
 		current, count := peer, 0
 		for i := len(values) - 1; i >= 0; i-- {
 			remainder := values[i]

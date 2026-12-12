@@ -56,6 +56,11 @@ func TestTrustedProxiesEnvironmentValidation(t *testing.T) {
 	if err != nil || cfg.TrustedProxies != "192.0.2.1,2001:db8::/64" {
 		t.Fatal(cfg, err)
 	}
+	t.Setenv("TRUSTED_PROXIES", "*")
+	cfg, err = FromEnv("test")
+	if err != nil || cfg.TrustedProxies != "*" {
+		t.Fatal("trust-all mode rejected", err)
+	}
 	t.Setenv("TRUSTED_PROXIES", "https://proxy.example.test")
 	if _, err := FromEnv("test"); err == nil {
 		t.Fatal("invalid proxy configuration accepted")
