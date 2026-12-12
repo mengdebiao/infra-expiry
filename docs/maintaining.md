@@ -139,11 +139,11 @@ Go 构建步骤将 `/root/.cache/go-build` 挂载为名为 `infra-expiry-go-buil
 
 发布前检查受控文件及可达历史：`python3 scripts/check-public.py`、`python3 scripts/check-public.py --ref HEAD`。同步当前版本引用、CHANGELOG和Release说明，不提交真实资产或内部验收资料。
 
-版本使用稳定语义版本，例如 `v0.2.6`。推送tag触发 `Release`：校验来源提交、运行CI、构建双架构镜像，再匿名安装并验证资产与续费操作、从0.1.0升级、完整备份恢复和通知密钥保留。amd64和arm64分别在独立的原生运行环境验收；两者通过后才打包附件和创建Release。同版本发布串行执行。
+版本使用稳定语义版本，例如 `v0.2.7`。推送tag触发 `Release`：校验来源提交、运行CI、构建双架构镜像，再匿名安装并验证资产与续费操作、从0.1.0升级、完整备份恢复和通知密钥保留。amd64和arm64分别在独立的原生运行环境验收；两者通过后才打包附件和创建Release。同版本发布串行执行。
 
 ```sh
-git tag -a v0.2.6 -m "InfraExpiry 0.2.6"
-git push origin v0.2.6
+git tag -a v0.2.7 -m "InfraExpiry 0.2.7"
+git push origin v0.2.7
 ```
 
 失败时优先在Actions重试原运行，或手动运行Release并填写已有tag。已有同版本镜像会复用，验收核对运行版本、架构和来源提交，来源不符时拒绝发布。已发布tag与镜像版本不可移动或覆盖，代码修复应发布新版本。
@@ -151,14 +151,14 @@ git push origin v0.2.6
 镜像标签采用精确版本号，不用latest作为安装默认值。维护者需将GitHub容器包设置为public并验证匿名拉取；构建发布使用仓库的GITHUB_TOKEN，不在源码写访问令牌。部署包版本和镜像引用由打包脚本统一替换：
 
 ```sh
-python3 scripts/package-release.py --version 0.2.6 --repository mengdebiao/infra-expiry
+python3 scripts/package-release.py --version 0.2.7 --repository mengdebiao/infra-expiry
 ```
 
 需要本地验证已发布镜像时执行：
 
 ```sh
-python3 scripts/verify-release.py --version 0.2.6 \
-  --image ghcr.io/mengdebiao/infra-expiry:0.2.6 --platform linux/arm64 \
+python3 scripts/verify-release.py --version 0.2.7 \
+  --image ghcr.io/mengdebiao/infra-expiry:0.2.7 --platform linux/arm64 \
   --root "$HOME/.local/state/infra-expiry/verification"
 ```
 

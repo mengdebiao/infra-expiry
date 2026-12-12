@@ -26,19 +26,14 @@ func TestOperationEventsRecordRequestIP(t *testing.T) {
 }
 
 func TestOperationEventsRecordFirstForwardedIP(t *testing.T) {
-	for _, tc := range []struct{ name, trusted, want string }{
-		{"default ignores forwarded headers", "", "127.0.0.1"},
-		{"explicit trust all records first IP", "*", "198.51.100.9"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			a, err := New(platform.Config{DataDir: t.TempDir(), OperatorUsername: "owner", OperatorPassword: "a-secure-password-123", PublicOrigin: "http://127.0.0.1:8081", TrustedProxies: tc.trusted})
+	for _, forwarded := range []string{"198.51.100.9, 192.0.2.2", "198.51.100.9, unknown"} {
+		t.Run(forwarded, func(t *testing.T) {
+			a, err := New(platform.Config{DataDir: t.TempDir(), OperatorUsername: "owner", OperatorPassword: "a-secure-password-123", PublicOrigin: "http://127.0.0.1:8081"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			// Supply the same forwarded chain to both configurations while using
-			// the real login, asset operation, event write and event list handlers.
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				r.Header.Set("X-Forwarded-For", "198.51.100.9, 192.0.2.2")
+				r.Header.Set("X-Forwarded-For", forwarded)
 				a.Handler.ServeHTTP(w, r)
 			}))
 			t.Cleanup(func() { s.Close(); a.Close() })
@@ -51,8 +46,8 @@ func TestOperationEventsRecordFirstForwardedIP(t *testing.T) {
 			}
 			for _, value := range rows {
 				row := value.(map[string]any)
-				if row["source"] != "request" || row["client_ip"] != tc.want {
-					t.Fatalf("recorded source=%v IP=%v, want request %s", row["source"], row["client_ip"], tc.want)
+				if row["source"] != "request" || row["client_ip"] != "198.51.100.9" {
+					t.Fatalf("recorded source=%v IP=%v, want request 198.51.100.9", row["source"], row["client_ip"])
 				}
 			}
 		})

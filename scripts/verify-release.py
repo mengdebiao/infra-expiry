@@ -87,7 +87,7 @@ class Verifier:
         self.record = {'format': 1, 'id': self.identifier, 'status': 'running', 'projects': [],
                        'version': args.version, 'platform': args.platform, 'stage': 'initialize'}
         self.env = os.environ.copy()
-        for key in ['APP_IMAGE', 'APP_VERSION', 'APP_PORT', 'APP_BIND_ADDRESS', 'PUBLIC_ORIGIN', 'TRUSTED_PROXIES',
+        for key in ['APP_IMAGE', 'APP_VERSION', 'APP_PORT', 'APP_BIND_ADDRESS', 'PUBLIC_ORIGIN',
                     'OPERATOR_USERNAME', 'OPERATOR_PASSWORD', 'BUSINESS_TIMEZONE', 'GOMEMLIMIT', 'COMPOSE_PROJECT_NAME',
                     'COMPOSE_ENV_FILES', 'COMPOSE_DISABLE_ENV_FILE', 'COMPOSE_FILE', 'DOCKER_DEFAULT_PLATFORM']:
             self.env.pop(key, None)

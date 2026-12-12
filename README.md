@@ -38,8 +38,8 @@
 准备好 Docker 和 Docker Compose，执行：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.6/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
-  bash /tmp/infra-expiry-install.sh --version 0.2.6
+curl -fL https://raw.githubusercontent.com/mengdebiao/infra-expiry/v0.2.7/scripts/install.sh -o /tmp/infra-expiry-install.sh && \
+  bash /tmp/infra-expiry-install.sh --version 0.2.7
 ```
 
 安装器自动生成密码、拉取镜像并等待启动完成，支持 Linux amd64 / arm64。版本下载见 [GitHub Release](https://github.com/mengdebiao/infra-expiry/releases)。
@@ -65,7 +65,7 @@ docker run -d --name infra-expiry \
   -p 127.0.0.1:8081:8081 --env-file .env \
   -e ADDRESS=:8081 -e DATA_DIR=/data -e GOMEMLIMIT=96MiB \
   --mount type=volume,source=infra-expiry_data,target=/data \
-  ghcr.io/mengdebiao/infra-expiry:0.2.6
+  ghcr.io/mengdebiao/infra-expiry:0.2.7
 ```
 
 访问与登录方式同上。数据保存在 `infra-expiry_data` 命名卷，升级时保留该卷。独立 Docker 容器的备份与升级见[备份文档](docs/backup-restore.md#独立-docker-容器)。
@@ -88,7 +88,7 @@ sudo install -d -o 65532 -g 65532 -m 700 /opt/projects/infra-expiry/data
 # 升级时保留数据目录与挂载，只修改镜像版本。
 services:
   app:
-    image: ghcr.io/mengdebiao/infra-expiry:0.2.6
+    image: ghcr.io/mengdebiao/infra-expiry:0.2.7
     ports:
       - '127.0.0.1:18090:8081' # 左侧 18090 可改为未占用的宿主机端口
     environment:
@@ -97,7 +97,6 @@ services:
       OPERATOR_USERNAME: 'admin'
       OPERATOR_PASSWORD: '' # 必填：12～128 字节随机密码；$ 写成 $$，单引号写成两个单引号
       PUBLIC_ORIGIN: 'https://expiry.example.com' # 改为浏览器实际访问地址，不带路径
-      TRUSTED_PROXIES: '' # 受控反代可填 '*'，须按 1Panel 指南覆盖转发头；默认忽略转发头
       BUSINESS_TIMEZONE: 'Asia/Shanghai'
       GOMEMLIMIT: '96MiB' # Go 运行时内存软目标，实际占用可超出，通常保持默认
     volumes:
@@ -125,9 +124,7 @@ networks:
 
 在“容器 → 网络”确认 `1panel-network` 存在；名称不同则修改模板中两处网络名称。独立 YAML 见[编排文件](deploy/1panel/compose.yaml)。
 
-部署后配置 HTTPS 反向代理。同宿主网络可代理到 `http://127.0.0.1:18090`；独立代理容器通过共享网络访问应用容器的8081端口。
-
-记录客户端 IP 时，受控反代部署可设置 `TRUSTED_PROXIES: '*'`，并按[1Panel 指南](docs/1panel.md#客户端-ip)覆盖转发头。升级时修改原编排的镜像版本，保留数据目录与挂载。
+部署后配置 HTTPS 反向代理。同宿主网络可代理到 `http://127.0.0.1:18090`；独立代理容器通过共享网络访问应用容器的8081端口。系统日志直接读取 `X-Forwarded-For` 第一项，代理应覆盖转发头；详见[客户端 IP](docs/1panel.md#客户端-ip)。升级时保留数据目录与挂载。
 
 ## 资产与续费
 
@@ -155,7 +152,6 @@ networks:
 | ------------------- | -------------------------------------------------------- |
 | `PUBLIC_ORIGIN`     | 浏览器实际访问地址，不带路径；改域名后同步修改并重新部署 |
 | `OPERATOR_PASSWORD` | 仅初始化账号；已有密码在系统设置修改                     |
-| `TRUSTED_PROXIES`   | 代理 IP / CIDR；`*` 信任所有来源并读取转发链第一项，仅用于受控反代入口 |
 | `BUSINESS_TIMEZONE` | 提醒、付款日期与容器日志的时区，默认 `Asia/Shanghai`       |
 
 ## 备份与升级

@@ -21,7 +21,7 @@ if ! mkdir "$lock_dir" 2>/dev/null; then
   exit 1
 fi
 compose=(env -u APP_IMAGE -u APP_VERSION -u APP_PORT -u APP_BIND_ADDRESS
-  -u PUBLIC_ORIGIN -u TRUSTED_PROXIES -u OPERATOR_USERNAME -u OPERATOR_PASSWORD -u BUSINESS_TIMEZONE
+  -u PUBLIC_ORIGIN -u OPERATOR_USERNAME -u OPERATOR_PASSWORD -u BUSINESS_TIMEZONE
   -u JOBS_WORKERS -u JOBS_MAX_PENDING -u ALLOW_PRIVATE_NETWORKS -u DNS_PROXY_URL -u GOMEMLIMIT
   -u COMPOSE_PROJECT_NAME -u COMPOSE_ENV_FILES -u COMPOSE_DISABLE_ENV_FILE
   docker compose --env-file "$project/.env" --project-directory "$project" -f "$project/compose.yaml")

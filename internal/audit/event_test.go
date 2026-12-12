@@ -35,13 +35,9 @@ func TestEventSourceAndTransaction(t *testing.T) {
 	}
 	write(context.Background(), "background", true)
 	write(context.Background(), "rollback", false)
-	middleware, err := audit.Middleware("")
-	if err != nil {
-		t.Fatal(err)
-	}
 	r := httptest.NewRequest("POST", "/", nil)
 	r.RemoteAddr = "192.0.2.9:1234"
-	middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { write(r.Context(), "request", true) })).ServeHTTP(httptest.NewRecorder(), r)
+	audit.Middleware(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { write(r.Context(), "request", true) })).ServeHTTP(httptest.NewRecorder(), r)
 	for _, tc := range []struct{ action, source, ip string }{{"background", "system", ""}, {"request", "request", "192.0.2.9"}} {
 		var source string
 		var ip sql.NullString

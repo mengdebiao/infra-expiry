@@ -69,11 +69,7 @@ func NewWithContext(parent context.Context, c platform.Config) (*Application, er
 	router := chi.NewRouter()
 	router.Use(a.metrics.middleware)
 	router.Use(middleware.Recoverer)
-	sourceMiddleware, e := audit.Middleware(c.TrustedProxies)
-	if e != nil {
-		return nil, e
-	}
-	router.Use(sourceMiddleware)
+	router.Use(audit.Middleware)
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(w, r.Body, 1<<20)

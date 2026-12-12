@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 repository=mengdebiao/infra-expiry
-version=0.2.6
+version=0.2.7
 destination="${HOME}/infra-expiry"
 name=infra-expiry
 port=8081
@@ -17,7 +17,7 @@ usage() {
   cat <<'HELP'
 用法：install.sh [--build] [--dir 安装目录] [--name 实例名]
                   [--port 8081] [--bind 127.0.0.1] [--origin https://expiry.example.com]
-                  [--version 0.2.6] [--repository owner/infra-expiry]
+                  [--version 0.2.7] [--repository owner/infra-expiry]
                   [--build-proxy http://host.docker.internal:7890]
 默认拉取版本镜像；源码目录中 --build 在本机构建。初始随机密码写入安装目录 .env。
 重复执行保留已有配置与数据。升级使用备份后修改 APP_IMAGE 再拉取的流程。
@@ -43,7 +43,7 @@ done
 port=$((10#$port))
 [[ "$bind" == 127.0.0.1 || "$bind" == 0.0.0.0 ]] || die '--bind 仅支持 127.0.0.1 或 0.0.0.0'
 [[ "$repository" =~ ^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9_-]*$ ]] || die '仓库应为小写 owner/repository'
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die '版本必须为稳定版本号，例如 0.2.6'
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die '版本必须为稳定版本号，例如 0.2.7'
 if [[ -z "$origin" ]]; then origin="http://localhost:$port"; fi
 [[ "$origin" =~ ^https?://(\[[0-9A-Fa-f:]+\]|[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)(:[0-9]{1,5})?/?$ ]] || die '访问地址必须是 HTTP/HTTPS 来源地址，不包含账号、路径、查询或片段'
 origin=${origin%/}
@@ -120,7 +120,7 @@ fi
 destination=$(cd "$destination" && pwd -P)
 chmod 700 "$destination/scripts/backup.sh"
 compose=(env -u APP_IMAGE -u APP_VERSION -u APP_PORT -u APP_BIND_ADDRESS
-  -u PUBLIC_ORIGIN -u TRUSTED_PROXIES -u OPERATOR_USERNAME -u OPERATOR_PASSWORD -u BUSINESS_TIMEZONE
+  -u PUBLIC_ORIGIN -u OPERATOR_USERNAME -u OPERATOR_PASSWORD -u BUSINESS_TIMEZONE
   -u JOBS_WORKERS -u JOBS_MAX_PENDING -u ALLOW_PRIVATE_NETWORKS -u DNS_PROXY_URL -u GOMEMLIMIT
   -u COMPOSE_PROJECT_NAME -u COMPOSE_ENV_FILES -u COMPOSE_DISABLE_ENV_FILE
   docker compose --env-file "$destination/.env" --project-directory "$destination" --project-name "$name" -f "$destination/compose.yaml")

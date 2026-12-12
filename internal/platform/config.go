@@ -2,7 +2,6 @@ package platform
 
 import (
 	"fmt"
-	"github.com/mengdebiao/infra-expiry/internal/audit"
 	"net/url"
 	"os"
 	"strconv"
@@ -16,13 +15,9 @@ type Config struct {
 	CookieSecure, AllowPrivateNetworks                                                            bool
 	JobsWorkers, JobsMaxPending                                                                   int
 	DNSProxyURL                                                                                   string
-	TrustedProxies                                                                                string
 }
 
 func (c Config) Validate() (Config, error) {
-	if err := audit.ValidateTrustedProxies(c.TrustedProxies); err != nil {
-		return c, err
-	}
 	if c.DataDir == "" {
 		c.DataDir = "./data"
 	}
@@ -79,7 +74,7 @@ func (c Config) BusinessLocation() (*time.Location, error) {
 	return location, nil
 }
 func FromEnv(version string) (Config, error) {
-	c := Config{DataDir: os.Getenv("DATA_DIR"), Address: os.Getenv("ADDRESS"), PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), OperatorUsername: os.Getenv("OPERATOR_USERNAME"), OperatorPassword: os.Getenv("OPERATOR_PASSWORD"), BusinessTimezone: os.Getenv("BUSINESS_TIMEZONE"), Version: version, DNSProxyURL: os.Getenv("DNS_PROXY_URL"), TrustedProxies: os.Getenv("TRUSTED_PROXIES")}
+	c := Config{DataDir: os.Getenv("DATA_DIR"), Address: os.Getenv("ADDRESS"), PublicOrigin: os.Getenv("PUBLIC_ORIGIN"), OperatorUsername: os.Getenv("OPERATOR_USERNAME"), OperatorPassword: os.Getenv("OPERATOR_PASSWORD"), BusinessTimezone: os.Getenv("BUSINESS_TIMEZONE"), Version: version, DNSProxyURL: os.Getenv("DNS_PROXY_URL")}
 	for _, p := range []struct {
 		n string
 		v *bool
