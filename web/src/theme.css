@@ -142,8 +142,14 @@ html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   flex-shrink: 0;
+}
+.topbar-actions .topbar-date {
+  margin-right: 8px;
+}
+.topbar-actions .account-menu {
+  margin-left: 4px;
 }
 .theme-select,
 .account-menu {
@@ -261,6 +267,9 @@ html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
 @media (max-width: 760px) {
   .topbar-actions {
     gap: 6px;
+  }
+  .topbar-actions .account-menu {
+    margin-left: 0;
   }
   .theme-select .theme-toggle,
   .account-menu .account-toggle {

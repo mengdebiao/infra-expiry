@@ -345,14 +345,14 @@ onBeforeUnmount(() => {
               >{{ row.category }} · {{ row.action }}</small
             ></template
           ></el-table-column
-        ><el-table-column label="结果" width="110"
+        ><el-table-column label="结果" min-width="110"
           ><template #default="{ row }"
             ><StatusBadge :status="row.outcome" job :label="row.outcome === 'succeeded' ? '成功' : undefined" /></template
           ></el-table-column
-        ><el-table-column label="来源 IP" width="220"
+        ><el-table-column label="来源 IP" min-width="220"
           ><template #default="{ row }"><span class="event-source">{{ eventSource(row) }}</span></template
           ></el-table-column
-        ><el-table-column label="发生时间" width="210"
+        ><el-table-column label="发生时间" min-width="210"
           ><template #default="{ row }">{{
             timestamp(row.created_at)
           }}</template></el-table-column
