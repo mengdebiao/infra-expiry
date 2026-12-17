@@ -124,6 +124,14 @@ html.dark {
   --el-border-color-extra-light: #28364b;
 }
 
+/* Keep hovered options distinct from the dark dropdown surface. */
+html.dark .el-select__popper .el-select-dropdown__item.is-hovering:not(.is-disabled) {
+  background-color: #304365;
+}
+html.dark .el-select__popper .el-select-dropdown__item.is-hovering:not(.is-disabled):not(.is-selected) {
+  color: var(--text-primary);
+}
+
 /* Keep white button labels readable while links use the brighter dark accent. */
 html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
   --el-button-bg-color: var(--action-primary);
