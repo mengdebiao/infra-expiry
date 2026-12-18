@@ -17,14 +17,14 @@
   "dependencies": {
     "element-plus": "2.14.9",
     "vue": "3.5.47",
-    "vue-router": "5.6.1"
+    "vue-router": "5.7.1"
   },
   "devDependencies": {
-    "@types/node": "26.0.0",
-    "@vitejs/plugin-vue": "6.0.4",
-    "jsdom": "31.0.1",
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.1",
+    "jsdom": "31.3.0",
     "typescript": "6.0.3",
-    "vite": "8.4.1",
-    "vue-tsc": "3.3.13"
+    "vite": "8.4.4",
+    "vue-tsc": "3.4.1"
   }
 }
