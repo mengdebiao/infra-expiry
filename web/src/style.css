@@ -871,6 +871,15 @@ small {
   padding: 50px 25px 55px;
   text-align: center;
 }
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 28px 20px;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .page-state .el-skeleton {
   text-align: left;
 }
@@ -1823,6 +1832,9 @@ small {
   }
   .desktop-table {
     display: none;
+  }
+  .empty-state {
+    min-height: 180px;
   }
   .mobile-assets {
     display: block;

@@ -96,7 +96,7 @@ function busy(value: boolean) {
       :error="error"
       @retry="load"
     />
-    <p v-if="!loading && !error && !rows.length" class="muted">
+    <p v-if="!loading && !error && !rows.length" class="muted empty-state">
       尚无续费记录
     </p>
     <div
