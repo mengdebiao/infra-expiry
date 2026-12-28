@@ -221,6 +221,7 @@ html.dark .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
+  line-height: 1.5;
 }
 .account-caret {
   color: var(--text-muted);
