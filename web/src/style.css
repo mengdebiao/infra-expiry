@@ -304,7 +304,7 @@ small {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
 }
 .breadcrumb strong {
@@ -1703,7 +1703,7 @@ small {
   }
   .breadcrumb {
     gap: 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .page-content {
     padding: 24px 17px 10px;
